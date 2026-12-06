@@ -1,0 +1,3547 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VNG² — Tabletop RPG Terminal</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🟩</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Tiny5&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#03fc0f; --green-dim:#0a8f16; --green-faint:rgba(3,252,15,.18);
+  --bg:#050705; --panel-bg:#000;
+  color-scheme: dark;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;}
+html{scroll-padding-top:env(safe-area-inset-top,0px); height:100%;}
+body{
+  margin:0; min-height:100%; background:var(--bg); color:var(--green);
+  font-family:"VT323","Tiny5",Consolas,monospace; font-size:19px; letter-spacing:.3px; overflow-x:hidden;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(3,252,15,.04) 0px, rgba(3,252,15,.04) 1px, transparent 1px, transparent 3px),
+    radial-gradient(ellipse at 20% 0%, rgba(3,252,15,.08), transparent 60%);
+}
+.logo-font{font-family:"Press Start 2P","Tiny5",monospace;}
+.px-font{font-family:"VT323","Tiny5","Press Start 2P",monospace; letter-spacing:.5px;}
+.hidden{display:none !important;}
+
+/* ---- retro scrollbars everywhere, matching the terminal look ---- */
+*{scrollbar-width:thin; scrollbar-color: var(--green-dim) #000;}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:#000;}
+::-webkit-scrollbar-thumb{background:var(--green-dim);border:1px solid var(--green);}
+::-webkit-scrollbar-thumb:hover{background:var(--green);}
+::-webkit-scrollbar-corner{background:#000;}
+
+/* scanline overlay that jumps instead of flowing */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;
+  background:repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0px, rgba(0,0,0,.18) 1px, transparent 1px, transparent 3px);
+  animation:scan 1s steps(4) infinite;}
+@keyframes scan{0%{background-position:0 0}100%{background-position:0 12px}}
+
+.flicker{animation:flicker 2.6s steps(1) infinite;}
+@keyframes flicker{0%,78%,80%,100%{opacity:1}79%{opacity:.4}86%{opacity:1}87%{opacity:.55}88%{opacity:1}}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+.blinker{animation:blink .6s steps(1) infinite;}
+/* retro-loading glitch reveal for windows/panels popping open (linear, no bounce/overshoot) */
+@keyframes crtOn{
+  0%{opacity:0;clip-path:inset(0 0 100% 0);transform:translateX(0)}
+  10%{opacity:1;clip-path:inset(0 0 78% 0);transform:translateX(-7px)}
+  20%{clip-path:inset(0 0 78% 0);transform:translateX(6px)}
+  30%{clip-path:inset(0 0 55% 0);transform:translateX(-5px)}
+  40%{clip-path:inset(0 0 55% 0);transform:translateX(4px)}
+  50%{clip-path:inset(0 0 34% 0);transform:translateX(-3px)}
+  60%{clip-path:inset(0 0 34% 0);transform:translateX(3px)}
+  70%{clip-path:inset(0 0 14% 0);transform:translateX(-2px)}
+  80%{clip-path:inset(0 0 14% 0);transform:translateX(2px)}
+  90%{clip-path:inset(0 0 0 0);transform:translateX(-1px)}
+  100%{opacity:1;clip-path:inset(0 0 0 0);transform:translateX(0)}
+}
+.crt-on{animation:crtOn .5s linear;}
+@keyframes crtOnUp{
+  0%{opacity:0;clip-path:inset(100% 0 0 0);transform:translateX(0)}
+  10%{opacity:1;clip-path:inset(78% 0 0 0);transform:translateX(-7px)}
+  20%{clip-path:inset(78% 0 0 0);transform:translateX(6px)}
+  30%{clip-path:inset(55% 0 0 0);transform:translateX(-5px)}
+  40%{clip-path:inset(55% 0 0 0);transform:translateX(4px)}
+  50%{clip-path:inset(34% 0 0 0);transform:translateX(-3px)}
+  60%{clip-path:inset(34% 0 0 0);transform:translateX(3px)}
+  70%{clip-path:inset(14% 0 0 0);transform:translateX(-2px)}
+  80%{clip-path:inset(14% 0 0 0);transform:translateX(2px)}
+  90%{clip-path:inset(0 0 0 0);transform:translateX(-1px)}
+  100%{opacity:1;clip-path:inset(0 0 0 0);transform:translateX(0)}
+}
+.crt-on-up{animation:crtOnUp .5s linear;}
+.crt-off-up{animation:crtOnUp .5s linear reverse;}
+.caret{display:inline-block;width:.6em;background:var(--green);margin-left:2px;animation:blink .6s steps(1) infinite;}
+
+/* glitch: rgb-split jitter, triggered briefly via JS */
+@keyframes glitchJitter{
+  0%{transform:translate(0,0);clip-path:inset(0 0 0 0)}
+  10%{transform:translate(-3px,1px);clip-path:inset(10% 0 60% 0)}
+  20%{transform:translate(2px,-1px);clip-path:inset(60% 0 5% 0)}
+  30%{transform:translate(-2px,0);clip-path:inset(30% 0 40% 0)}
+  40%{transform:translate(3px,1px);clip-path:inset(5% 0 80% 0)}
+  50%{transform:translate(-1px,-1px);clip-path:inset(70% 0 10% 0)}
+  60%{transform:translate(2px,0);clip-path:inset(20% 0 55% 0)}
+  70%{transform:translate(-3px,1px);clip-path:inset(45% 0 20% 0)}
+  80%{transform:translate(1px,-1px);clip-path:inset(0 0 0 0)}
+  100%{transform:translate(0,0);clip-path:inset(0 0 0 0)}
+}
+.glitching{position:relative; animation:glitchJitter .25s steps(2) 2;}
+.glitching::before,.glitching::after{content:attr(data-text);position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;}
+.glitching::before{color:#ff3b6e;mix-blend-mode:screen;animation:glitchJitter .3s steps(2) 2 reverse;z-index:-1;}
+.glitching::after{color:#3bd4ff;mix-blend-mode:screen;animation:glitchJitter .22s steps(2) 2;z-index:-1;}
+
+/* ---- boot screen ---- */
+#boot-screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 16px;cursor:pointer;}
+.power2{font-size:14px;letter-spacing:4px;color:var(--green-dim);margin-bottom:6px;}
+.vng-title{font-size:clamp(48px,14vw,120px);letter-spacing:10px;line-height:1;color:var(--green);
+  text-shadow:0 0 6px var(--green),0 0 22px rgba(3,252,15,.6);}
+.subtitle{letter-spacing:6px;color:var(--green-dim);margin-top:18px;font-size:clamp(11px,2vw,16px);}
+.press-start{margin-top:22px;font-weight:bold;letter-spacing:3px;font-size:clamp(14px,2.4vw,18px);}
+.cmdline{margin-top:30px;color:var(--green-dim);font-size:clamp(12px,2vw,16px);}
+.cmdline b{color:var(--green);font-weight:bold;}
+
+/* ---- hide the mountains/grid background decor while loading into or inside a room ---- */
+.bg-decor.decor-hidden{display:none;}
+
+/* ---- room boot (join-room loading) screen ---- */
+#room-boot-screen{min-height:100vh;padding:40px 24px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;
+  background:radial-gradient(ellipse at 50% 0%, rgba(3,252,15,.06), transparent 65%);}
+.bios-lines{white-space:pre-wrap;line-height:1.7;font-size:15px;}
+.bios-lines .joined-ok{color:var(--green);text-shadow:0 0 6px var(--green);margin-top:10px;}
+
+/* ---- app shell ---- */
+#app-screen{min-height:100vh;padding:48px 20px 80px;}
+.app-wrap{max-width:1200px;margin:0 auto;padding:0 5vw;}
+.logo-center{text-align:center;margin-bottom:0;}
+.mini-logo{display:flex;align-items:flex-start;justify-content:center;gap:4px;margin-bottom:4px;}
+.mini-vng{font-size:clamp(48px,9vw,96px);letter-spacing:8px;text-shadow:0 0 8px var(--green),0 0 28px rgba(3,252,15,.55);}
+.mini-pow{font-size:clamp(16px,1.8vw,24px);color:var(--green-dim);margin-top:-2px;}
+.mini-sub{letter-spacing:5px;color:var(--green-dim);font-size:clamp(11px,1.3vw,14px);margin:8px 0 26px;}
+
+.panel{border:2px solid var(--green);margin-bottom:28px;background:var(--panel-bg);box-shadow:0 0 14px rgba(3,252,15,.15);}
+.panel-head{background:var(--green);color:#000;font-weight:bold;letter-spacing:2px;padding:9px 16px;font-size:13px;
+  background-image:repeating-linear-gradient(180deg, rgba(0,0,0,.08) 0px, rgba(0,0,0,.08) 1px, transparent 1px, transparent 3px);}
+.panel-body{padding:20px;}
+
+/* operator */
+.operator-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.operator-id{display:flex;align-items:center;gap:12px;}
+.avatar{width:34px;height:34px;border:1px solid var(--green);display:flex;align-items:center;justify-content:center;font-weight:bold;background:var(--green-faint);flex-shrink:0;}
+.operator-id b{font-size:15px;}
+.operator-actions a{color:var(--green);text-decoration:none;font-weight:bold;letter-spacing:1px;font-size:13px;margin-left:16px;cursor:pointer;}
+.operator-actions a:hover{text-decoration:underline;}
+
+/* menu */
+.menu-item{display:flex;gap:16px;padding:14px 0;border-bottom:1px dashed var(--green-dim);cursor:pointer;}
+.menu-item:last-child{border-bottom:none;}
+.menu-num{width:34px;height:34px;flex-shrink:0;border:1px solid var(--green);display:flex;align-items:center;justify-content:center;font-weight:bold;transition:background-color .15s ease,transform .1s ease;}
+.menu-item:hover .menu-num{background:var(--green-faint);}
+.menu-item:active .menu-num{transform:scale(.94);}
+.menu-title{font-weight:bold;letter-spacing:1px;font-size:15px;}
+.menu-desc{color:var(--green-dim);font-size:12.5px;margin-top:3px;}
+
+/* forms */
+label{display:block;font-size:12px;letter-spacing:1px;color:var(--green-dim);margin:14px 0 6px;}
+input{width:100%;background:#000;border:1px solid var(--green);color:var(--green);padding:10px 12px;font-family:inherit;font-size:14px;}
+input:focus{outline:2px solid var(--green);outline-offset:1px;}
+select{width:100%;background:#000;border:1px solid var(--green-dim);color:var(--green-dim);padding:9px 10px;font-family:inherit;font-size:13px;}
+select[title]{cursor:not-allowed;}
+button{transition:background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease,transform .1s ease;}
+button:active:not(:disabled){transform:scale(.96);}
+.btn{margin-top:20px;width:100%;background:var(--green);color:#000;border:none;padding:15px 20px;font-weight:bold;letter-spacing:2px;font-family:inherit;font-size:14px;cursor:pointer;}
+.btn:hover{background:#42ff2a;}
+.btn-outline{background:transparent;border:1px solid var(--green);color:var(--green);}
+.switch-row{margin-top:14px;font-size:12.5px;color:var(--green-dim);}
+.switch-row a{color:var(--green);cursor:pointer;text-decoration:underline;}
+.msg{font-size:12.5px;margin-top:10px;min-height:16px;}
+.msg.err{color:#ff5c5c;}
+.msg.ok{color:var(--green);}
+
+/* room panel */
+.room-code{font-size:22px;letter-spacing:3px;font-weight:bold;margin:10px 0;}
+.room-list{margin-top:14px;}
+.room-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed var(--green-dim);font-size:13px;gap:10px;}
+.room-row-actions{display:flex;gap:8px;flex-shrink:0;}
+.room-row button{background:transparent;border:1px solid var(--green);color:var(--green);padding:7px 16px;font-family:inherit;cursor:pointer;font-size:13.5px;}
+.room-row button:hover{background:var(--green-faint);}
+.room-row button.room-del{border-color:#ff3b6e;color:#ff3b6e;}
+.room-row button.room-del:hover{background:rgba(255,59,110,.15);}
+.empty{color:var(--green-dim);font-size:13px;}
+
+/* ---- background decor: 3D grid + mountains ---- */
+.bg-decor{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;}
+.bg-decor .mountains{position:absolute;left:0;right:0;bottom:28%;height:38%;
+  background:linear-gradient(180deg, transparent 0%, rgba(3,252,15,.10) 100%);
+  clip-path:polygon(0% 100%,0% 62%,7% 78%,15% 42%,23% 70%,32% 22%,41% 60%,50% 12%,59% 56%,68% 30%,77% 64%,86% 20%,94% 52%,100% 36%,100% 100%);
+  filter:drop-shadow(0 0 14px rgba(3,252,15,.22));}
+.bg-decor .grid-floor{position:absolute;left:-60%;right:-60%;bottom:0;height:46%;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(3,252,15,.4) 0, rgba(3,252,15,.4) 1px, transparent 1px, transparent 64px),
+    repeating-linear-gradient(0deg, rgba(3,252,15,.4) 0, rgba(3,252,15,.4) 1px, transparent 1px, transparent 42px);
+  transform:perspective(280px) rotateX(58deg);transform-origin:bottom;
+  -webkit-mask-image:linear-gradient(180deg, transparent 0%, #000 45%);
+  mask-image:linear-gradient(180deg, transparent 0%, #000 45%);}
+
+/* ---- wide layout for post-login screen ---- */
+.narrow{max-width:660px;margin:0 auto;}
+.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start;}
+.col-left{min-width:0;}
+.col-right{min-width:0;}
+@media (max-width:980px){ .main-grid{grid-template-columns:1fr;} }
+.sound-footer{margin-top:0;}
+
+/* ---- systems panel ---- */
+.radar-row{display:flex;gap:18px;align-items:center;}
+.radar-box{position:relative;width:140px;height:140px;border-radius:50%;flex-shrink:0;overflow:hidden;
+  border:1px solid var(--green-dim);background:radial-gradient(circle, rgba(3,252,15,.06), transparent 70%);
+  transition:border-color .3s,box-shadow .3s;}
+.radar-box::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background-image:
+    repeating-radial-gradient(circle, transparent 0px, transparent 17px, rgba(3,252,15,.2) 18px, transparent 19px),
+    linear-gradient(90deg, transparent 49%, rgba(3,252,15,.2) 50%, transparent 51%),
+    linear-gradient(0deg, transparent 49%, rgba(3,252,15,.2) 50%, transparent 51%);}
+.radar-sweep{position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg, rgba(3,252,15,.6), rgba(3,252,15,0) 32%);opacity:.22;}
+/* dots are created dynamically in JS, one per open room */
+.radar-blip{position:absolute;width:6px;height:6px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 8px var(--green);transform:translate(-50%,-50%);
+  animation-name:blipPulse;animation-iteration-count:infinite;animation-timing-function:steps(1,jump-end);}
+.radar-box.active{border-color:var(--green);box-shadow:0 0 18px rgba(3,252,15,.55);}
+.radar-box.active .radar-sweep{opacity:1;animation:radarSpin 2.4s linear infinite;}
+@keyframes radarSpin{to{transform:rotate(360deg);}}
+@keyframes radarAlert{0%,100%{box-shadow:0 0 18px rgba(3,252,15,.55)}50%{box-shadow:0 0 38px rgba(3,252,15,1)}}
+.radar-box.radar-alert{animation:radarAlert .3s steps(3) 3;}
+@keyframes blipPulse{0%,49%{opacity:.25}50%,100%{opacity:1}}
+.time-box{flex:1;min-width:110px;}
+.time-label{font-size:13px;color:var(--green-dim);letter-spacing:1px;}
+.time-value{font-size:22px;margin:4px 0 10px;}
+.radar-status{font-size:13px;color:var(--green-dim);letter-spacing:.5px;}
+.radar-box.active ~ .time-box .radar-status{color:var(--green);}
+
+.sys-icons{display:flex;gap:10px;margin-top:20px;}
+.sys-icon{flex:1;border:1px solid var(--green);padding:18px 6px;text-align:center;cursor:pointer;background:var(--panel-bg);transition:background-color .15s ease,transform .1s ease;}
+.sys-icon:active{transform:scale(.96);}
+.sys-icon:hover{background:var(--green-faint);}
+.sys-icon-glyph{font-size:22px;margin-bottom:6px;}
+.sys-icon-label{font-size:13px;letter-spacing:.5px;}
+
+/* ---- sound visualizer: plain moving bars, purely decorative ---- */
+.sound-vis{display:flex;align-items:flex-end;gap:4px;height:40px;}
+.sound-bar{flex:1 1 auto;max-width:9px;min-width:3px;height:100%;background:var(--green);opacity:.75;transform-origin:bottom;
+  animation-name:barPulse;animation-iteration-count:infinite;animation-timing-function:ease-in-out;animation-direction:alternate;}
+@keyframes barPulse{
+  0%{transform:scaleY(var(--h1,.25))}
+  100%{transform:scaleY(var(--h2,.7))}
+}
+
+@media (max-width:420px){ .radar-box{width:90px;height:90px;} }
+
+/* ---- modal (mail / files / credits / calculator / whiteboard) ---- */
+.modal-overlay{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.78);
+  display:flex;align-items:center;justify-content:center;padding:20px;}
+.modal-box{max-width:480px;width:100%;max-height:82vh;overflow:auto;margin-bottom:0;}
+.modal-box.modal-wide{max-width:820px;}
+
+/* ---- GM Panel ---- */
+.gm-section{border:1px solid var(--green-dim);padding:12px 14px;margin-bottom:14px;}
+.gm-section-title{color:var(--green);letter-spacing:1px;margin-bottom:10px;font-weight:bold;}
+.gm-roster-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--green-dim);}
+.gm-roster-row:last-child{border-bottom:none;}
+.gm-roster-name{flex:1 1 120px;min-width:100px;font-weight:bold;}
+.gm-roster-stat{font-size:12.5px;white-space:nowrap;}
+.gm-roster-dim{color:var(--green-dim);}
+.gm-roster-row button{margin-left:2px;}
+#gm-darkness-slider{width:100%;accent-color:var(--green);}
+.gm-darkness-label{margin-top:6px;font-size:12px;color:var(--green-dim);}
+
+/* ---- NPC roster bar (sheets panel) ---- */
+.sheets-roster{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;padding-bottom:12px;border-bottom:1px dashed var(--green-dim);}
+.sheets-roster-tab{background:transparent;border:1px solid var(--green-dim);color:var(--green-dim);padding:6px 12px;font-family:inherit;font-size:12px;cursor:pointer;}
+.sheets-roster-tab:hover{border-color:var(--green);color:var(--green);}
+.sheets-roster-tab.active{border-color:var(--green);color:var(--green);background:var(--green-faint);font-weight:bold;}
+
+/* ---- stage darkness (shared black overlay) ---- */
+#stage-darkness-overlay{position:fixed;inset:0;z-index:100;background:#000;opacity:0;
+  pointer-events:none;transition:opacity .6s ease;}
+
+/* ---- GM screen message (interrupts everyone it's sent to) ---- */
+#screen-message-overlay{position:fixed;inset:0;z-index:520;background:rgba(0,0,0,.92);
+  display:flex;align-items:center;justify-content:center;padding:24px;}
+.screen-message-box{position:relative;max-width:560px;width:100%;border:2px solid var(--green);background:#000;
+  padding:26px 24px;text-align:center;box-shadow:0 0 30px rgba(3,252,15,.4);}
+.screen-message-close{position:absolute;top:8px;right:10px;background:transparent;border:1px solid var(--green-dim);
+  color:var(--green-dim);padding:4px 9px;font-family:inherit;font-size:13px;cursor:pointer;}
+.screen-message-close:hover{border-color:var(--green);color:var(--green);background:var(--green-faint);}
+.screen-message-title{font-size:20px;color:var(--green);margin-bottom:14px;letter-spacing:1px;}
+.screen-message-text{font-size:15px;color:var(--green-dim);line-height:1.5;white-space:pre-wrap;}
+
+/* ---- poll banner (chat panel) ---- */
+.poll-banner{flex-shrink:0;padding:10px 16px;border-bottom:1px dashed var(--green-dim);
+  display:flex;flex-direction:column;gap:6px;}
+.poll-banner-q{color:var(--green);font-size:13px;}
+.poll-banner-opt{display:block;width:100%;text-align:left;background:transparent;border:1px solid var(--green-dim);
+  color:var(--green-dim);padding:6px 10px;font-family:inherit;font-size:12px;cursor:pointer;}
+.poll-banner-opt:hover{border-color:var(--green);color:var(--green);}
+.poll-banner-opt.voted{border-color:var(--green);color:var(--green);background:var(--green-faint);font-weight:bold;}
+.poll-result-row{display:flex;justify-content:space-between;padding:4px 0;font-size:12.5px;color:var(--green-dim);}
+.modal-head{display:flex;justify-content:space-between;align-items:center;}
+.modal-x{cursor:pointer;padding:4px 10px;}
+.modal-x:hover{text-decoration:underline;}
+
+/* ---- taskbar ---- */
+.room-taskbar{position:fixed;left:0;right:0;bottom:0;height:42px;z-index:300;
+  display:flex;align-items:center;gap:10px;padding:0 10px;
+  background:#000;border-top:2px solid var(--green);box-shadow:0 -2px 10px rgba(3,252,15,.2);}
+.taskbar-start-btn{flex-shrink:0;background:var(--green-faint);border:1px solid var(--green);color:var(--green);
+  font-family:inherit;font-weight:bold;letter-spacing:1px;padding:7px 14px;cursor:pointer;font-size:13px;
+  display:flex;align-items:center;gap:6px;}
+.taskbar-start-btn:hover{background:rgba(3,252,15,.3);}
+.taskbar-start-btn.pressed{background:var(--green);color:#000;}
+.taskbar-start-icon{font-size:13px;}
+.taskbar-tasks{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;}
+.taskbar-tasks::-webkit-scrollbar{display:none;}
+.taskbar-task{flex-shrink:0;background:transparent;border:1px solid var(--green-dim);color:var(--green-dim);
+  font-family:inherit;padding:6px 11px;cursor:pointer;font-size:11.5px;white-space:nowrap;}
+.taskbar-task:hover{border-color:var(--green);color:var(--green);}
+.taskbar-task.active{border-color:var(--green);color:var(--green);background:var(--green-faint);}
+.taskbar-tray{flex-shrink:0;display:flex;align-items:center;gap:14px;color:var(--green-dim);font-size:12.5px;padding-left:10px;border-left:1px dashed var(--green-dim);}
+
+/* ---- start menu ---- */
+.start-menu{position:fixed;left:10px;bottom:52px;z-index:310;width:300px;max-height:70vh;
+  display:flex;flex-direction:column;background:#000;border:2px solid var(--green);
+  box-shadow:0 0 18px rgba(3,252,15,.3);}
+.start-menu-header{flex-shrink:0;padding:14px 16px;background:var(--green);color:#000;}
+.start-menu-title{font-size:16px;letter-spacing:1px;}
+.start-menu-tag{font-size:12px;margin-top:6px;opacity:.85;}
+.start-menu-scroll{overflow-y:auto;padding:6px 0;}
+.start-menu-label{padding:10px 16px 4px;font-size:11px;letter-spacing:1px;color:var(--green-dim);}
+.start-menu-item{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:none;
+  color:var(--green);font-family:inherit;font-size:13px;text-align:left;padding:8px 16px;cursor:pointer;}
+.start-menu-item:hover{background:var(--green-faint);}
+.start-menu-icon{display:inline-block;width:18px;text-align:center;}
+.start-menu-danger{color:#ff3b6e;}
+.start-menu-danger:hover{background:rgba(255,59,110,.15);}
+
+/* ---- calculator ---- */
+.calc-display{border:1px solid var(--green);padding:14px 12px;text-align:right;font-size:28px;
+  letter-spacing:1px;min-height:40px;overflow:hidden;white-space:nowrap;margin-bottom:12px;}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.calc-btn{background:transparent;border:1px solid var(--green);color:var(--green);padding:14px 0;
+  font-family:inherit;font-size:16px;cursor:pointer;}
+.calc-btn:hover{background:var(--green-faint);}
+.calc-op{border-color:var(--green-dim);color:var(--green-dim);}
+.calc-op:hover{border-color:var(--green);color:var(--green);}
+.calc-eq{background:var(--green);color:#000;font-weight:bold;}
+.calc-zero{grid-column:span 2;}
+
+/* ---- whiteboard ---- */
+.wb-toolbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:10px;}
+.wb-colors{display:flex;gap:6px;}
+.wb-color{width:22px;height:22px;border:2px solid var(--green-dim);cursor:pointer;padding:0;}
+.wb-color.active{border-color:var(--green);box-shadow:0 0 6px var(--green);}
+.wb-size-label{font-size:12.5px;color:var(--green-dim);display:flex;align-items:center;gap:8px;}
+.wb-canvas{width:100%;height:420px;background:#000;border:1px solid var(--green);touch-action:none;cursor:crosshair;display:block;}
+@media (max-width:620px){ .wb-canvas{height:300px;} }
+
+.mail-row{padding:9px 0;border-bottom:1px dashed var(--green-dim);font-size:12.5px;}
+.mail-row .mail-time{color:var(--green-dim);font-size:13px;margin-bottom:3px;}
+
+.file-drop{border:1px dashed var(--green);padding:18px 10px;text-align:center;cursor:pointer;margin-bottom:14px;font-size:12px;}
+.file-drop.dragover{background:var(--green-faint);}
+.file-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--green-dim);font-size:12.5px;}
+.file-row .file-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;}
+.file-row .file-actions button{background:transparent;border:1px solid var(--green);color:var(--green);padding:6px 14px;font-family:inherit;cursor:pointer;font-size:13px;margin-left:6px;}
+.file-row .file-actions button:hover{background:var(--green-faint);}
+
+/* ---- music panel (host-only playlist; stored in this browser via IndexedDB, independent of any room) ---- */
+.music-note{color:var(--green-dim);font-size:12px;margin-top:10px;}
+.music-row.playing .file-name{color:var(--green);font-weight:bold;}
+#music-list{max-height:180px;overflow-y:auto;margin-top:4px;}
+.music-player-bar{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:14px;border-top:1px dashed var(--green-dim);}
+.music-now-playing{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:var(--green-dim);}
+.music-vol-row{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:12px;}
+.music-vol-row span{flex-shrink:0;color:var(--green-dim);}
+.music-vol-row input[type="range"]{flex:1;accent-color:var(--green);}
+.credits-body p{margin:0 0 12px;font-size:13px;line-height:1.5;}
+
+/* ---- toast ---- */
+.toast{position:fixed;top:24px;left:50%;transform:translateX(-50%);z-index:600;
+  background:#000;border:1px solid var(--green);color:var(--green);padding:12px 22px;
+  font-family:"VT323","Tiny5",monospace;font-size:18px;letter-spacing:1px;box-shadow:0 0 14px rgba(3,252,15,.45);
+  opacity:0;pointer-events:none;transition:opacity .35s;text-align:center;}
+.toast.show{opacity:1;}
+
+/* ================= ROOM SCREEN (fits one viewport, no page scroll on desktop) ================= */
+#room-screen{height:100vh;height:100dvh;overflow-y:auto;overflow-x:hidden;box-sizing:border-box;display:flex;flex-direction:column;}
+.room-wrap{flex:1;min-height:0;display:flex;flex-direction:column;max-width:1600px;width:100%;
+  margin:0 auto;padding:14px 20px 58px;box-sizing:border-box;}
+.room-topbar{flex-shrink:0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+  padding:10px 16px;margin-bottom:12px;border:2px solid var(--green);background:var(--panel-bg);
+  box-shadow:0 0 14px rgba(3,252,15,.15);letter-spacing:1px;}
+.room-leave-btn{background:transparent;border:1px solid #ff3b6e;color:#ff3b6e;padding:8px 16px;font-family:inherit;cursor:pointer;
+  box-shadow:0 3px 0 0 currentColor,0 4px 7px rgba(0,0,0,.4);}
+.room-leave-btn:hover{background:rgba(255,59,110,.15);}
+.room-leave-btn:active{box-shadow:0 1px 0 0 currentColor,0 2px 4px rgba(0,0,0,.4);transform:translateY(2px);}
+
+.room-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(220px,290px) minmax(400px,1fr) minmax(300px,460px);
+  gap:16px;align-items:stretch;}
+.room-grid>.panel,.room-grid>.room-col-right{height:100%;min-height:0;margin-bottom:0;}
+.room-grid .panel{display:flex;flex-direction:column;}
+@media (max-width:1100px){
+  #room-screen{height:auto;overflow:visible;}
+  .room-grid{grid-template-columns:1fr;}
+  .room-grid>.panel,.room-grid>.room-col-right{height:auto;}
+}
+
+.panel-head-flex{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-shrink:0;}
+.panel-head-title{flex:1;text-align:center;}
+.panel-head-ctrl{opacity:.75;font-size:13px;}
+.room-panel-foot{flex-shrink:0;padding:10px 16px;border-top:1px dashed var(--green-dim);font-size:13px;color:var(--green-dim);}
+
+.players-panel .panel-body{flex:1;min-height:0;overflow-y:auto;padding:16px;}
+.player-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px dashed var(--green-dim);font-size:13px;}
+.player-row button{background:transparent;border:1px solid var(--green-dim);color:var(--green-dim);padding:3px 8px;font-family:inherit;cursor:pointer;font-size:12px;
+  box-shadow:0 2px 0 0 currentColor;}
+.player-row button:hover{background:var(--green-faint);color:var(--green);border-color:var(--green);}
+.player-row button:active{box-shadow:0 1px 0 0 currentColor;transform:translateY(1px);}
+.player-row button.hand-toggle-btn{display:inline-flex;align-items:center;justify-content:center;}
+.player-row button.hand-toggle-btn svg{width:14px;height:14px;}
+.player-row button.hand-toggle-btn.active{border-color:var(--green);color:var(--green);background:var(--green-faint);}
+.hand-raised-icon{margin-right:5px;display:inline-flex;align-items:center;animation:handRaisePulse 1.2s ease-in-out infinite;}
+.hand-raised-icon svg{width:14px;height:14px;}
+@keyframes handRaisePulse{0%,100%{transform:scale(1) rotate(0deg)}50%{transform:scale(1.18) rotate(-6deg)}}
+.player-host-icon{margin-right:5px;color:var(--green);}
+.player-row.hand-raised{animation:handRowBlink 1s steps(1) infinite;}
+@keyframes handRowBlink{0%,49%{background:var(--green-faint);}50%,100%{background:transparent;}}
+
+.sheets-panel .panel-body{flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;}
+.sheets-empty-box{border:1px solid var(--green-dim);padding:22px 18px;text-align:center;}
+.sheets-empty-text{margin-bottom:0;color:var(--green-dim);}
+.btn-outline-sm{background:transparent;border:1px solid var(--green-dim);color:var(--green-dim);padding:8px 14px;font-family:inherit;cursor:pointer;}
+.btn-outline-sm:hover{border-color:var(--green);color:var(--green);background:var(--green-faint);}
+.btn-outline-sm:disabled{cursor:not-allowed;}
+.btn-outline-sm:disabled:hover{border-color:var(--green-dim);color:var(--green-dim);background:transparent;}
+.btn-outline-sm.active{border-color:var(--green);color:var(--green);background:var(--green-faint);}
+.icon-svg{width:14px;height:14px;display:inline-block;vertical-align:-2px;fill:currentColor;}
+.icon-svg-stroke{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+.tray-icon{display:inline-flex;width:13px;height:13px;vertical-align:-2px;margin-right:3px;}
+.tray-icon .icon-svg{width:100%;height:100%;}
+
+/* ---- player names open their sheet ---- */
+.player-name-link{cursor:pointer;}
+.player-name-link:hover{text-decoration:underline;color:var(--green);}
+
+/* ---- character sheets: inline list / create / view, all inside the same panel ---- */
+.sheets-form-topbar{margin-bottom:14px;}
+.sheets-back-link{color:var(--green);cursor:pointer;text-decoration:underline;font-size:12px;letter-spacing:1px;}
+.npc-view-heading{margin-bottom:12px;}
+.npc-view-heading b{font-size:15px;}
+.npc-view-fields label{margin:0 0 4px;}
+.npc-view-value{border:1px solid var(--green-dim);padding:9px 10px;margin:0 0 12px;font-size:14px;letter-spacing:.5px;min-height:16px;}
+.npc-form-grid{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:start;margin-bottom:18px;}
+@media (max-width:620px){ .npc-form-grid{grid-template-columns:1fr;} }
+.npc-portrait-wrap{position:relative;width:100%;max-width:200px;aspect-ratio:1/1;border:1px solid var(--green-dim);
+  background:#000 center/cover no-repeat;cursor:pointer;overflow:hidden;}
+.npc-avatar-box{position:absolute;inset:14px;border:2px solid var(--green);background:rgba(0,0,0,.6);
+  display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;cursor:pointer;}
+.npc-avatar-box img{width:100%;height:100%;object-fit:cover;}
+.npc-avatar-placeholder{font-size:12.5px;letter-spacing:1px;padding:0 6px;}
+.npc-portrait-hint{font-size:12px;color:var(--green-dim);margin-top:8px;line-height:1.5;max-width:200px;}
+.npc-level-box{margin-bottom:14px;}
+textarea{width:100%;background:#000;border:1px solid var(--green);color:var(--green);padding:10px 12px;
+  font-family:inherit;font-size:13px;resize:vertical;min-height:56px;}
+textarea:focus{outline:2px solid var(--green);outline-offset:1px;}
+.npc-stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px;}
+@media (max-width:460px){ .npc-stats-grid{grid-template-columns:repeat(2,1fr);} }
+.npc-stat-box{border:1px solid var(--green-dim);padding:10px 8px;text-align:center;}
+.npc-stat-icon-box{width:30px;height:30px;margin:0 auto 7px;border:1px solid var(--green-dim);
+  display:flex;align-items:center;justify-content:center;color:var(--green);}
+.npc-stat-icon-box svg{width:16px;height:16px;}
+.npc-stat-name{width:100%;background:transparent;border:none;border-bottom:1px dashed var(--green-dim);color:var(--green);
+  text-align:center;font-family:inherit;font-size:13px;padding:3px 2px;margin-bottom:8px;}
+.npc-stat-name:focus{outline:none;border-bottom-color:var(--green);}
+.npc-stat-value{width:40px;height:40px;border-radius:50%;border:1px solid var(--green);margin:0 auto 8px;
+  display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:bold;}
+.npc-stat-btns{display:flex;justify-content:space-between;gap:6px;}
+.npc-stat-btns button{flex:1;background:transparent;border:1px solid var(--green);color:var(--green);
+  font-family:inherit;cursor:pointer;padding:4px 0;font-size:13px;}
+.npc-stat-btns button:hover{background:var(--green-faint);}
+.npc-stat-remove{font-size:12px;color:var(--green-dim);cursor:pointer;margin-top:6px;text-decoration:underline;}
+.npc-stat-box-picked{border-color:var(--green);box-shadow:0 0 10px rgba(3,252,15,.35);}
+.npc-stat-infbtn{width:100%;background:transparent;border:1px solid var(--green-dim);color:var(--green-dim);
+  padding:8px 6px;font-family:inherit;font-size:12px;cursor:pointer;}
+.npc-stat-infbtn:hover{border-color:var(--green);color:var(--green);background:var(--green-faint);}
+.npc-stat-infbtn.active{border-color:var(--green);color:var(--green);background:var(--green-faint);font-weight:bold;}
+.npc-add-stat-btn{margin-top:4px;}
+.npc-sheet-card{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--green-dim);cursor:pointer;}
+.npc-sheet-card:hover{background:var(--green-faint);}
+.npc-sheet-thumb{width:40px;height:40px;border:1px solid var(--green);flex-shrink:0;overflow:hidden;
+  display:flex;align-items:center;justify-content:center;font-size:12px;}
+.npc-sheet-thumb img{width:100%;height:100%;object-fit:cover;}
+.npc-sheet-meta{min-width:0;flex:1;}
+.npc-sheet-name{font-weight:bold;font-size:13px;}
+.npc-sheet-sub{font-size:13px;color:var(--green-dim);}
+.npc-sheet-del{background:transparent;border:1px solid #ff3b6e;color:#ff3b6e;font-family:inherit;cursor:pointer;
+  padding:4px 10px;font-size:13px;flex-shrink:0;}
+.npc-sheet-del:hover{background:rgba(255,59,110,.15);}
+.npc-view-level{border:1px solid var(--green-dim);padding:8px 10px;margin-bottom:10px;font-size:12.5px;white-space:pre-wrap;}
+.npc-view-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;}
+.npc-view-stat{border:1px solid var(--green-dim);padding:8px;text-align:center;font-size:13px;}
+.npc-view-stat b{display:block;font-size:16px;margin-top:4px;}
+
+/* ---- sheet presets ("листики"): preset hint, counters, spell slots ---- */
+.npc-preset-hint{font-size:13px;color:var(--green-dim);line-height:1.5;margin:4px 0 16px;}
+.npc-counters-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0 16px;}
+@media (max-width:460px){ .npc-counters-grid{grid-template-columns:1fr;} }
+.npc-counter-box{border:1px solid var(--green-dim);padding:10px 8px;text-align:center;}
+.npc-counter-name{font-size:13px;margin-bottom:6px;color:var(--green-dim);}
+.npc-counter-value{font-size:14px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:4px;}
+.npc-counter-max-input{width:54px;background:#000;border:1px solid var(--green-dim);color:var(--green);
+  font-family:inherit;font-size:13px;text-align:center;padding:2px 0;}
+.npc-spell-box{border:1px solid var(--green-dim);padding:10px;margin-bottom:10px;}
+.npc-spell-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12px;}
+.npc-spell-toggle{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--green-dim);cursor:pointer;}
+
+.room-col-right{display:flex;flex-direction:column;gap:14px;overflow-y:auto;}
+.room-col-right>.panel{margin-bottom:0;}
+.chat-panel{flex:1 1 auto;min-height:260px;}
+.dice-panel{flex:0 0 auto;overflow:visible;}
+.chat-tabs{flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:9px 16px;border-bottom:1px dashed var(--green-dim);font-size:13.5px;flex-wrap:wrap;gap:8px;}
+.chat-tabs-label{color:var(--green-dim);letter-spacing:1px;}
+.chat-tab-group{display:flex;gap:7px;}
+.chat-tab{background:transparent;border:1px solid var(--green-dim);color:var(--green-dim);padding:6px 13px;font-family:inherit;cursor:pointer;font-size:13.5px;
+  box-shadow:0 2px 0 0 currentColor;}
+.chat-tab.active{border-color:var(--green);color:var(--green);background:var(--green-faint);}
+.chat-tab:active{box-shadow:0 1px 0 0 currentColor;transform:translateY(1px);}
+.chat-feed{flex:1;min-height:0;overflow-y:auto;padding:12px 16px;font-size:14px;display:flex;flex-direction:column;gap:8px;}
+.chat-line{line-height:1.5;color:var(--green);}
+.chat-line .chat-name{color:var(--green);font-weight:bold;}
+.chat-line.roll{color:var(--green);}
+.chat-line.system{color:var(--green);}
+.chat-input-row{flex-shrink:0;display:flex;gap:10px;padding:12px 16px;border-top:1px dashed var(--green-dim);}
+.chat-input-row input{flex:1;padding:11px 12px;}
+.chat-input-row button{background:transparent;border:1px solid var(--green);color:var(--green);padding:10px 16px;font-family:inherit;cursor:pointer;white-space:nowrap;
+  box-shadow:0 3px 0 0 currentColor,0 4px 6px rgba(0,0,0,.35);}
+.chat-input-row button:hover{background:var(--green-faint);}
+.chat-input-row button:active{box-shadow:0 1px 0 0 currentColor,0 2px 3px rgba(0,0,0,.35);transform:translateY(2px);}
+
+.roll-result-box{margin:8px 14px;padding:14px 10px;border:1px dashed var(--green-dim);text-align:center;
+  color:var(--green-dim);letter-spacing:1px;font-size:15px;min-height:150px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;position:relative;overflow:hidden;
+  transition:border-color .15s,color .15s;}
+@keyframes rollBlink{0%,100%{background:transparent;color:var(--green-dim);border-color:var(--green-dim)}50%{background:var(--green);color:#000;border-color:var(--green)}}
+.roll-result-box.roll-blink{animation:rollBlink .15s steps(1) 6;border-style:solid;}
+.roll-result-box.rolling{border-style:solid;color:var(--green);border-color:var(--green);}
+
+/* chaotic shake, dialed back to a controlled rattle rather than a violent jolt */
+@keyframes chaosShake{
+  0%{transform:translate(0,0) rotate(0deg)}
+  8%{transform:translate(-3px,2px) rotate(-1.5deg)}
+  16%{transform:translate(3px,-3px) rotate(1deg)}
+  24%{transform:translate(-4px,1px) rotate(-2deg)}
+  32%{transform:translate(3px,3px) rotate(1.5deg)}
+  40%{transform:translate(-2px,-3px) rotate(-1deg)}
+  48%{transform:translate(4px,-1px) rotate(2deg)}
+  56%{transform:translate(-3px,2px) rotate(-1.5deg)}
+  64%{transform:translate(2px,-2px) rotate(1deg)}
+  72%{transform:translate(-4px,-1px) rotate(-2deg)}
+  80%{transform:translate(3px,2px) rotate(1.5deg)}
+  88%{transform:translate(-2px,-3px) rotate(-1deg)}
+  96%{transform:translate(3px,1px) rotate(1deg)}
+  100%{transform:translate(0,0) rotate(0deg)}
+}
+.roll-result-box.rolling{animation:chaosShake .16s steps(1) infinite;}
+
+/* strobing flash layer toggled randomly from JS during the roll */
+.roll-result-box.strobe-white{background:#fff !important;color:#000 !important;border-color:#fff !important;}
+.roll-result-box.strobe-red{background:#ff1a3c !important;color:#fff !important;border-color:#ff1a3c !important;}
+
+/* impact punch the instant it settles on a result */
+@keyframes impactPunch{0%{transform:scale(1.18)}55%{transform:scale(.95)}100%{transform:scale(1)}}
+.roll-result-box.impact{animation:impactPunch .22s steps(3);}
+
+/* crit shake on the whole dice panel when a 1 or the max is rolled */
+@keyframes panelCritShake{
+  0%,100%{transform:translate(0,0)}
+  20%{transform:translate(-3px,2px)}
+  40%{transform:translate(3px,-2px)}
+  60%{transform:translate(-2px,-2px)}
+  80%{transform:translate(2px,2px)}
+}
+.dice-panel.crit-shake{animation:panelCritShake .08s steps(1) 4;}
+
+/* the shape (triangle/square/pentagon/hexagon/.../circle/infinity) spins for the
+   full roll duration — its corner count matches the selected die's name */
+.roll-shape-anim{width:56px;height:56px;color:var(--green);}
+.roll-shape-anim svg{width:100%;height:100%;}
+.roll-result-box.rolling .roll-shape-anim{animation:chaosSpin 2s steps(14);}
+@keyframes chaosSpin{to{transform:rotate(1440deg);}}
+.roll-shape-number{margin-top:6px;font-size:17px;color:var(--green);}
+.roll-result-box.rolling .roll-shape-number{animation:numJitter .14s steps(1) infinite;}
+@keyframes numJitter{
+  0%{transform:translate(0,0) scale(1)}
+  25%{transform:translate(.5px,-.5px) scale(1.04)}
+  50%{transform:translate(-.5px,.5px) scale(.98)}
+  75%{transform:translate(.5px,.5px) scale(1.02)}
+  100%{transform:translate(-.5px,-.5px) scale(1)}
+}
+
+/* the settled result: the die shape stays on screen with the final number
+   big and bold right in the middle of it, instead of disappearing */
+.roll-shape-final{position:relative;width:108px;height:108px;color:var(--green);flex-shrink:0;}
+.roll-shape-final svg{width:100%;height:100%;}
+.roll-final-number{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  font-size:38px;font-weight:bold;color:var(--green);text-shadow:0 0 8px var(--green);white-space:nowrap;}
+.roll-final-detail{font-size:15px;color:var(--green-dim);letter-spacing:.5px;}
+.roll-final-detail b{color:var(--green);font-size:17px;text-shadow:0 0 6px var(--green);}
+
+.dice-grid{flex-shrink:0;display:grid;grid-template-columns:repeat(4,1fr);gap:9px 6px;padding:0 14px;}
+.die-btn{background:var(--panel-bg);border:1px solid var(--green-dim);color:var(--green-dim);
+  padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;
+  box-shadow:0 3px 0 0 currentColor;}
+.die-btn:hover{border-color:var(--green);color:var(--green);}
+.die-btn.active{border-color:var(--green);color:var(--green);background:var(--green-faint);}
+.die-btn:active{box-shadow:0 1px 0 0 currentColor;transform:translateY(2px);}
+.die-icon{width:20px;height:20px;}
+.die-icon svg{width:100%;height:100%;}
+.die-label{font-size:12.5px;letter-spacing:.5px;}
+.die-btn.active .die-label::before{content:'▸ ';}
+.die-btn.active .die-label::after{content:' ◂';}
+@keyframes dieSpin{to{transform:rotate(360deg);}}
+.die-btn.rolling .die-icon{animation:dieSpin .45s steps(8) 1;}
+.dice-count-row{flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:8px 14px 0;font-size:12px;}
+.dice-count-row input{width:60px;text-align:center;}
+.dice-opts-row{flex-shrink:0;display:flex;gap:12px;padding:8px 14px;flex-wrap:wrap;}
+.dice-opt{flex:1;min-width:140px;}
+.dice-opt-label{font-size:12.5px;color:var(--green-dim);margin-bottom:4px;letter-spacing:.5px;}
+.dice-summary{flex-shrink:0;padding:6px 14px;border-top:1px dashed var(--green-dim);border-bottom:1px dashed var(--green-dim);font-size:12.5px;}
+.roll-btn{flex-shrink:0;margin:10px 14px 14px;width:calc(100% - 28px);
+  box-shadow:0 4px 0 0 var(--green-dim),0 6px 10px rgba(0,0,0,.45);}
+.roll-btn:active:not(:disabled){box-shadow:0 1px 0 0 var(--green-dim),0 2px 4px rgba(0,0,0,.45);transform:translateY(3px);}
+.roll-btn:disabled{background:var(--green-dim);color:#000;cursor:default;opacity:.7;box-shadow:0 2px 0 0 #063d08;}
+</style>
+</head>
+<body>
+
+<div class="bg-decor"><div class="mountains"></div><div class="grid-floor"></div></div>
+
+<div id="boot-screen" class="flicker">
+  <div class="power2 px-font">²</div>
+  <div class="vng-title logo-font glitch-target">VNG</div>
+  <div class="subtitle px-font">TABLETOP RPG TERMINAL</div>
+  <div class="press-start px-font"><span class="blinker">►</span> PRESS START <span class="blinker">◄</span></div>
+  <div class="cmdline">C:\VNG&gt; <span id="boot-cmd"></span><span class="caret" id="boot-caret"></span></div>
+</div>
+
+<div id="app-screen" class="hidden">
+  <div class="app-wrap">
+   <div class="logo-center">
+    <div class="mini-logo">
+      <div class="mini-vng logo-font glitch-target">VNG</div>
+      <div class="mini-pow px-font">²</div>
+    </div>
+    <div class="mini-sub px-font">TABLETOP RPG TERMINAL</div>
+   </div>
+   <div class="narrow">
+    <!-- AUTH -->
+    <div id="auth-panel" class="panel">
+      <div class="panel-head px-font glitch-target">■ ДОСТУП</div>
+      <div class="panel-body">
+        <div id="login-form">
+          <label class="px-font">EMAIL ИЛИ ИМЯ</label>
+          <input id="login-id" type="text" autocomplete="username">
+          <label class="px-font">ПАРОЛЬ</label>
+          <input id="login-pass" type="password" autocomplete="current-password">
+          <button class="btn px-font" onclick="doLogin()">ВОЙТИ</button>
+          <div class="msg" id="login-msg"></div>
+          <div class="switch-row">Нет аккаунта? <a onclick="showRegister()">Зарегистрироваться</a></div>
+        </div>
+        <div id="register-form" class="hidden">
+          <label class="px-font">EMAIL</label>
+          <input id="reg-email" type="email" autocomplete="email">
+          <label class="px-font">ИМЯ ОПЕРАТОРА</label>
+          <input id="reg-name" type="text" autocomplete="nickname">
+          <label class="px-font">ПАРОЛЬ</label>
+          <input id="reg-pass" type="password" autocomplete="new-password">
+          <button class="btn px-font" onclick="doRegister()">СОЗДАТЬ АККАУНТ</button>
+          <div class="msg" id="reg-msg"></div>
+          <div class="switch-row">Уже есть аккаунт? <a onclick="showLogin()">Войти</a></div>
+        </div>
+      </div>
+    </div>
+   </div>
+
+    <!-- OPERATOR + MENU (shown after login) -->
+    <div id="main-area" class="hidden">
+     <div class="main-grid">
+      <div class="col-left">
+      <div class="panel">
+        <div class="panel-head px-font glitch-target">■ ОПЕРАТОР</div>
+        <div class="panel-body operator-row">
+          <div class="operator-id">
+            <div class="avatar px-font" id="op-avatar">?</div>
+            <b id="op-name">—</b>
+          </div>
+          <div class="operator-actions"><a onclick="doLogout()">ВЫЙТИ</a></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head px-font glitch-target">■ ГЛАВНОЕ МЕНЮ</div>
+        <div class="panel-body">
+          <div class="menu-item" onclick="openCreate()">
+            <div class="menu-num px-font">1</div>
+            <div><div class="menu-title px-font">СОЗДАТЬ КОМНАТУ</div><div class="menu-desc">Я гейм-мастер: открыть новую сессию</div></div>
+          </div>
+          <div class="menu-item" onclick="openJoin()">
+            <div class="menu-num px-font">2</div>
+            <div><div class="menu-title px-font">ВОЙТИ В КОМНАТУ</div><div class="menu-desc">Выбрать из списка открытых сессий</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="create-panel" class="panel hidden">
+        <div class="panel-head px-font glitch-target">■ НОВАЯ КОМНАТА</div>
+        <div class="panel-body">
+          <div class="menu-desc">Код комнаты для твоих игроков:</div>
+          <div class="room-code px-font" id="new-code">——————</div>
+          <button class="btn px-font" onclick="generateRoom()">СГЕНЕРИРОВАТЬ КОД</button>
+          <button class="btn btn-outline px-font hidden" id="enter-created-room-btn" onclick="enterRoom(lastCreatedRoomCode)">ВОЙТИ В КОМНАТУ</button>
+        </div>
+      </div>
+
+      <div id="join-panel" class="panel hidden">
+        <div class="panel-head px-font glitch-target">■ ОТКРЫТЫЕ СЕССИИ</div>
+        <div class="panel-body">
+          <label class="px-font">КОД КОМНАТЫ</label>
+          <input id="join-code" type="text" maxlength="6" style="text-transform:uppercase">
+          <button class="btn btn-outline px-font" onclick="joinByCode()">ПОДКЛЮЧИТЬСЯ</button>
+          <div class="msg" id="join-msg"></div>
+          <div class="room-list" id="room-list"></div>
+        </div>
+      </div>
+      </div><!-- /col-left -->
+
+      <div class="col-right">
+        <div class="panel sys-panel">
+          <div class="panel-head px-font glitch-target">■ СИСТЕМЫ</div>
+          <div class="panel-body">
+            <div class="radar-row">
+              <div class="radar-box" id="radar-box">
+                <div class="radar-sweep"></div>
+              </div>
+              <div class="time-box">
+                <div class="time-label px-font">ВРЕМЯ В ИГРЕ</div>
+                <div class="time-value px-font" id="game-time">00:00:00</div>
+                <div class="radar-status px-font" id="radar-status">ОЖИДАНИЕ СИГНАЛА</div>
+              </div>
+            </div>
+            <div class="sys-icons">
+              <div class="sys-icon" onclick="openModal('mail')">
+                <div class="sys-icon-glyph">✉</div><div class="sys-icon-label px-font">6 · ПОЧТА</div>
+              </div>
+              <div class="sys-icon" onclick="openModal('files')">
+                <div class="sys-icon-glyph">▤</div><div class="sys-icon-label px-font">7 · ФАЙЛЫ</div>
+              </div>
+              <div class="sys-icon" onclick="openModal('credits')">
+                <div class="sys-icon-glyph">&lt;/&gt;</div><div class="sys-icon-label px-font">8 · АВТОРЫ</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /col-right -->
+
+     </div><!-- /main-grid -->
+
+      <div class="panel sound-footer">
+        <div class="panel-head px-font glitch-target">■ АУДИО МОНИТОР</div>
+        <div class="panel-body">
+          <div class="sound-vis" id="sound-vis"></div>
+        </div>
+      </div>
+    </div><!-- /main-area -->
+  </div>
+</div>
+
+<!-- ROOM BOOT (join loading) -->
+<div id="room-boot-screen" class="hidden flicker">
+  <div class="bios-lines px-font" id="room-boot-lines"></div>
+</div>
+
+<!-- ROOM -->
+<div id="room-screen" class="hidden">
+  <div id="stage-darkness-overlay"></div>
+  <div class="room-wrap">
+    <div class="room-grid">
+
+      <div class="panel players-panel">
+        <div class="panel-head panel-head-flex px-font"><span class="panel-head-ctrl">[×]</span><span class="panel-head-title glitch-target">ИГРОКИ</span><span class="panel-head-ctrl">[↑]</span></div>
+        <div class="panel-body" id="players-list"><div class="empty">Пока никого нет</div></div>
+        <div class="room-panel-foot">
+          <div class="px-font">♛ <span class="glitch-target" id="room-host-name">—</span></div>
+        </div>
+      </div>
+
+      <div class="panel sheets-panel">
+        <div class="panel-head panel-head-flex px-font"><span class="panel-head-ctrl">[×]</span><span class="panel-head-title glitch-target">ЛИСТЫ ИГРОКОВ</span><span class="panel-head-ctrl">[↑]</span></div>
+        <div class="panel-body" id="sheets-panel-body"></div>
+        <div class="room-panel-foot" style="text-align:right;">
+          <button class="btn-outline-sm px-font" disabled title="Скоро">[ УПРАВЛЕНИЕ ИГРОКАМИ ]</button>
+        </div>
+      </div>
+
+      <div class="room-col-right">
+        <div class="panel chat-panel">
+          <div class="panel-head panel-head-flex px-font"><span class="panel-head-ctrl">[×]</span><span class="panel-head-title glitch-target">ЧАТ И БРОСКИ</span><span class="panel-head-ctrl">[↑]</span></div>
+          <div class="poll-banner hidden px-font" id="poll-banner"></div>
+          <div class="chat-tabs px-font">
+            <span class="chat-tabs-label">■ — ЛЕНТА —</span>
+            <span class="chat-tab-group">
+              <button class="chat-tab active" data-filter="all" onclick="setChatFilter('all')">ВСЕ</button>
+              <button class="chat-tab" data-filter="roll" onclick="setChatFilter('roll')">БРОСКИ</button>
+              <button class="chat-tab" data-filter="chat" onclick="setChatFilter('chat')">ЧАТ</button>
+            </span>
+          </div>
+          <div class="chat-feed" id="chat-feed"><div class="chat-line system">Лента пуста — бросьте куб или напишите в чат</div></div>
+          <div class="chat-input-row">
+            <input type="text" id="chat-input" placeholder="сообщение в чат…" onkeydown="if(event.key==='Enter')sendChatMessage()">
+            <button class="px-font" onclick="sendChatMessage()">[ ОТПРАВИТЬ ]</button>
+          </div>
+        </div>
+
+        <div class="panel dice-panel">
+          <div class="panel-head panel-head-flex px-font"><span class="panel-head-ctrl">[×]</span><span class="panel-head-title glitch-target">КУБЫ</span><span class="panel-head-ctrl">[↑]</span></div>
+          <div class="roll-result-box px-font" id="roll-result-box">ЗДЕСЬ ПОКАЖЕТСЯ БРОСОК</div>
+          <div class="dice-grid" id="dice-grid"></div>
+          <div class="dice-count-row px-font">
+            <span>КОЛ-ВО (МАКС. 10)</span>
+            <input type="number" id="dice-count" value="1" min="1" max="10" oninput="updateDiceSummary()">
+          </div>
+          <div class="dice-opts-row px-font">
+            <div class="dice-opt">
+              <div class="dice-opt-label">СКЕЙЛ ОТ СТАТА</div>
+              <select id="dice-scale" onchange="updateDiceSummary()"><option value="">Без скейла</option></select>
+            </div>
+            <div class="dice-opt">
+              <div class="dice-opt-label">АВТО-РЕЖИМ ЗАКЛИНАНИЯ</div>
+              <select id="dice-spellmode" onchange="updateDiceSummary()">
+                <option value="off">Выкл</option>
+                <option value="1">Уровень 1</option>
+                <option value="2">Уровень 2</option>
+                <option value="3">Уровень 3</option>
+              </select>
+            </div>
+          </div>
+          <div class="dice-summary px-font" id="dice-summary">1d20 | способность: выкл</div>
+          <button class="btn roll-btn px-font" onclick="rollDice()">[ БРОСИТЬ ]</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- music keeps playing across modal opens/closes and room changes, so its audio
+       element lives here, outside any panel/modal body that gets its innerHTML replaced -->
+  <audio id="music-audio-el" style="display:none"></audio>
+
+  <!-- TASKBAR -->
+  <div class="room-taskbar px-font" id="room-taskbar">
+    <button class="taskbar-start-btn" id="taskbar-start-btn" onclick="toggleStartMenu()"><span class="taskbar-start-icon">☰</span> ПУСК</button>
+    <div class="taskbar-tasks" id="taskbar-tasks">
+      <button class="taskbar-task active" data-win="sheets" onclick="toggleWindowPanel('sheets')">1 ЛИСТЫ ИГРОКОВ</button>
+      <button class="taskbar-task active" data-win="dice" onclick="toggleWindowPanel('dice')">2 КУБЫ</button>
+      <button class="taskbar-task active" data-win="chat" onclick="toggleWindowPanel('chat')">3 ЧАТ И БРОСКИ</button>
+      <button class="taskbar-task active" data-win="players" onclick="toggleWindowPanel('players')">4 ИГРОКИ</button>
+      <button class="taskbar-task" onclick="comingSoon('Топ')">5 ТОП</button>
+      <button class="taskbar-task" onclick="openMusicPanel()">6 МУЗЫКА</button>
+      <button class="taskbar-task gm-only hidden" onclick="openGmPanel()">7 ГМ</button>
+      <button class="taskbar-task" onclick="openWhiteboard()">8 ДОСКА</button>
+      <button class="taskbar-task" onclick="comingSoon('Змейка')">9 ЗМЕЙКА</button>
+      <button class="taskbar-task" onclick="comingSoon('Цвета')">ЦВЕТА</button>
+    </div>
+    <div class="taskbar-tray">
+      <span class="taskbar-tray-item" id="taskbar-clock">00:00</span>
+      <span class="taskbar-tray-item" id="taskbar-online"><span class="tray-icon"><svg viewBox="0 0 24 24" class="icon-svg icon-svg-stroke"><circle cx="9" cy="8" r="3"/><path d="M3.5 20c0-3.6 2.5-6.2 5.5-6.2s5.5 2.6 5.5 6.2"/><circle cx="17" cy="9.2" r="2.3"/><path d="M15.3 14c2.5.4 4.3 2.6 4.3 6"/></svg></span><span id="taskbar-online-count">0</span></span>
+      <span class="taskbar-tray-item" title="Соединение с сервером"><span class="tray-icon"><svg viewBox="0 0 24 24" class="icon-svg"><rect x="3" y="14" width="3.4" height="6" rx="0.6"/><rect x="9.3" y="9" width="3.4" height="11" rx="0.6"/><rect x="15.6" y="4" width="3.4" height="16" rx="0.6"/></svg></span></span>
+      <span class="taskbar-tray-item" id="taskbar-uptime">00:00</span>
+    </div>
+  </div>
+
+  <!-- START MENU -->
+  <div class="start-menu hidden px-font" id="start-menu">
+    <div class="start-menu-header">
+      <div class="start-menu-title logo-font">VNG-DOS</div>
+      <div class="start-menu-tag" id="start-menu-tag">— · —</div>
+    </div>
+    <div class="start-menu-scroll">
+      <div class="start-menu-label">ПРОГРАММЫ</div>
+      <button class="start-menu-item" onclick="toggleWindowPanel('sheets');closeStartMenu();"><span class="start-menu-icon">🖥</span>Листы игроков</button>
+      <button class="start-menu-item" onclick="toggleWindowPanel('dice');closeStartMenu();"><span class="start-menu-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="width:15px;height:15px;vertical-align:-3px;"><rect x="4" y="4" width="16" height="16" rx="2.5"/><circle cx="8.3" cy="8.3" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.7" cy="8.3" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="8.3" cy="15.7" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.7" cy="15.7" r="1.1" fill="currentColor" stroke="none"/></svg></span>Кубы</button>
+      <button class="start-menu-item" onclick="toggleWindowPanel('chat');closeStartMenu();"><span class="start-menu-icon">✉</span>Чат и броски</button>
+      <button class="start-menu-item" onclick="toggleWindowPanel('players');closeStartMenu();"><span class="start-menu-icon">☰</span>Игроки</button>
+      <button class="start-menu-item" onclick="comingSoon('Топ')"><span class="start-menu-icon">★</span>Топ</button>
+      <button class="start-menu-item" onclick="closeStartMenu();openMusicPanel();"><span class="start-menu-icon">♪</span>Музыка</button>
+      <button class="start-menu-item gm-only hidden" onclick="closeStartMenu();openGmPanel();"><span class="start-menu-icon">♛</span>ГМ</button>
+      <button class="start-menu-item" onclick="openWhiteboard()"><span class="start-menu-icon">✏</span>Доска</button>
+      <button class="start-menu-item" onclick="comingSoon('Змейка')"><span class="start-menu-icon">≈</span>Змейка</button>
+      <button class="start-menu-item" onclick="comingSoon('Цвета')"><span class="start-menu-icon">◑</span>Цвета</button>
+
+      <div class="start-menu-label">СИСТЕМА</div>
+      <button class="start-menu-item" onclick="pingEveryone()">► Все в сборе? Загрузка у всех</button>
+      <button class="start-menu-item" onclick="openCalculator()">► Калькулятор</button>
+      <button class="start-menu-item" onclick="copyInvite()">► Скопировать приглашение</button>
+      <button class="start-menu-item" onclick="deleteCurrentRoomFromMenu()">► Удалить комнату</button>
+      <button class="start-menu-item start-menu-danger" onclick="leaveRoomPlaceholder()">► Выйти из комнаты</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="screen-message-overlay" class="hidden">
+  <div class="screen-message-box">
+    <button class="screen-message-close px-font" onclick="dismissScreenMessageLocally()" title="Закрыть">[ × ]</button>
+    <div class="screen-message-title px-font" id="screen-message-title"></div>
+    <div class="screen-message-text px-font" id="screen-message-text"></div>
+  </div>
+</div>
+
+<div id="modal-overlay" class="modal-overlay hidden">
+  <div class="panel modal-box" id="modal-box">
+    <div class="panel-head px-font modal-head"><span id="modal-title">■</span><span class="modal-x px-font" onclick="closeModal()">[ X ]</span></div>
+    <div class="panel-body modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast px-font" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+// ---------- Firebase (shared, cross-device room list + live radar) ----------
+const firebaseConfig = {
+  apiKey: "AIzaSyAa14gFuiq0GX6IazWrIGpg9qg9GyubJlo",
+  authDomain: "vngtheproject.firebaseapp.com",
+  databaseURL: "https://vngtheproject-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "vngtheproject",
+  storageBucket: "vngtheproject.firebasestorage.app",
+  messagingSenderId: "845568975760",
+  appId: "1:845568975760:web:3028e53bacc84249398915"
+};
+// ---------- Cloudinary (unsigned upload preset — no backend/API-secret needed) ----------
+// Create these in your Cloudinary dashboard: Settings → Upload → Upload presets →
+// Add upload preset → Signing Mode: Unsigned. Cloud name is on your dashboard home.
+const CLOUDINARY_CLOUD_NAME = 'owqgsrjv';
+const CLOUDINARY_UPLOAD_PRESET = 'MusicStorage';
+
+let roomsRef = null;          // stays null if the SDK failed to load (offline, blocked, etc.)
+let currentRooms = {};        // local cache, kept in sync by the listener below
+let roomsSyncReady = false;   // true once the first snapshot has loaded
+try{
+  if(typeof firebase==='undefined') throw new Error('Firebase SDK did not load (offline, blocked by an ad-blocker/firewall, or gstatic.com unreachable)');
+  firebase.initializeApp(firebaseConfig);
+  roomsRef = firebase.database().ref('rooms');
+}catch(err){
+  // Don't let a failed network/SDK load take down the whole page — the rest of the
+  // terminal (login, menu, etc.) should still work; only the room/radar sync is affected.
+  console.error('Firebase unavailable, room sync disabled:',err);
+}
+
+// ---------- glitch system ----------
+function prepGlitch(){
+  document.querySelectorAll('.glitch-target').forEach(el=>{
+    if(!el.getAttribute('data-text')) el.setAttribute('data-text', el.textContent);
+  });
+}
+function randomGlitch(root){
+  const targets=(root||document).querySelectorAll('.glitch-target');
+  if(!targets.length) return;
+  const el=targets[Math.floor(Math.random()*targets.length)];
+  el.classList.add('glitching');
+  setTimeout(()=>el.classList.remove('glitching'),260);
+}
+prepGlitch();
+setInterval(()=>randomGlitch(document),1700+Math.random()*2200);
+
+// ---------- boot sequence (choppy, non-linear typing) ----------
+const bootCmdEl=document.getElementById('boot-cmd');
+const bootText="connect OK";
+function typeBoot(){
+  let i=0;
+  function step(){
+    bootCmdEl.textContent=bootText.slice(0,i);
+    i++;
+    if(i>bootText.length){ randomGlitch(document); return; }
+    setTimeout(step, 40+Math.random()*160);
+  }
+  step();
+}
+setTimeout(typeBoot,600);
+
+document.getElementById('boot-screen').addEventListener('click',enterApp);
+window.addEventListener('keydown',e=>{ if(!document.getElementById('boot-screen').classList.contains('hidden')) enterApp(); });
+
+function enterApp(){
+  document.getElementById('boot-screen').classList.add('hidden');
+  const app=document.getElementById('app-screen');
+  app.classList.remove('hidden');
+  app.classList.add('crt-on');
+  prepGlitch();
+  randomGlitch(document);
+  refreshAuthState();
+}
+function snapOpen(panel){
+  panel.classList.remove('hidden');
+  panel.classList.add('crt-on');
+  setTimeout(()=>panel.classList.remove('crt-on'),500);
+}
+
+// ---------- storage helpers (accounts stay local to this browser for now) ----------
+const USERS_KEY='vng_users', SESSION_KEY='vng_session';
+function getUsers(){ try{return JSON.parse(localStorage.getItem(USERS_KEY))||{};}catch(e){return {};} }
+function saveUsers(u){ try{localStorage.setItem(USERS_KEY,JSON.stringify(u));}catch(e){} }
+function getSession(){ try{return localStorage.getItem(SESSION_KEY);}catch(e){return null;} }
+
+// ---------- auth UI ----------
+function showRegister(){ document.getElementById('login-form').classList.add('hidden'); document.getElementById('register-form').classList.remove('hidden'); }
+function showLogin(){ document.getElementById('register-form').classList.add('hidden'); document.getElementById('login-form').classList.remove('hidden'); }
+
+function doRegister(){
+  const email=document.getElementById('reg-email').value.trim().toLowerCase();
+  const name=document.getElementById('reg-name').value.trim();
+  const pass=document.getElementById('reg-pass').value;
+  const msg=document.getElementById('reg-msg');
+  if(!email || !email.includes('@')){ msg.textContent='Введите корректный email.'; msg.className='msg err'; return; }
+  if(!name){ msg.textContent='Укажите имя оператора.'; msg.className='msg err'; return; }
+  if(pass.length<4){ msg.textContent='Пароль минимум 4 символа.'; msg.className='msg err'; return; }
+  const users=getUsers();
+  if(users[email]){ msg.textContent='Этот email уже зарегистрирован.'; msg.className='msg err'; return; }
+  users[email]={name:name,pass:pass};
+  saveUsers(users);
+  try{localStorage.setItem(SESSION_KEY,email);}catch(e){}
+  msg.textContent='Аккаунт создан. Подключение...'; msg.className='msg ok';
+  showToast('Добро пожаловать в VNG');
+  addNotification('Добро пожаловать в VNG');
+  setTimeout(refreshAuthState,400);
+}
+
+function doLogin(){
+  const idRaw=document.getElementById('login-id').value.trim().toLowerCase();
+  const pass=document.getElementById('login-pass').value;
+  const msg=document.getElementById('login-msg');
+  const users=getUsers();
+  let email=idRaw;
+  if(!users[email]){
+    email=Object.keys(users).find(k=>users[k].name.toLowerCase()===idRaw);
+  }
+  if(!email || !users[email] || users[email].pass!==pass){
+    msg.textContent='Неверный логин или пароль.'; msg.className='msg err'; return;
+  }
+  try{localStorage.setItem(SESSION_KEY,email);}catch(e){}
+  msg.textContent=''; 
+  showToast('Добро пожаловать в VNG');
+  addNotification('Добро пожаловать в VNG');
+  refreshAuthState();
+}
+
+function doLogout(){
+  try{localStorage.removeItem(SESSION_KEY);}catch(e){}
+  document.getElementById('create-panel').classList.add('hidden');
+  document.getElementById('join-panel').classList.add('hidden');
+  stopGameTimer();
+  refreshAuthState();
+}
+
+function refreshAuthState(){
+  const email=getSession();
+  const users=getUsers();
+  const authPanel=document.getElementById('auth-panel');
+  const mainArea=document.getElementById('main-area');
+  if(email && users[email]){
+    authPanel.classList.add('hidden');
+    snapOpen(mainArea);
+    document.getElementById('op-name').textContent=users[email].name.toUpperCase();
+    document.getElementById('op-avatar').textContent=users[email].name.charAt(0).toUpperCase();
+    renderRooms();
+    renderRadarDots();
+    startGameTimer();
+    buildSoundVis();
+    if(!roomsRef) showToast('Нет связи с сервером комнат');
+  } else {
+    snapOpen(authPanel);
+    mainArea.classList.add('hidden');
+  }
+}
+
+// ---------- rooms ----------
+function openCreate(){
+  const panel=document.getElementById('create-panel');
+  if(!panel.classList.contains('hidden')){ panel.classList.add('hidden'); return; } // 2nd click closes it
+  document.getElementById('join-panel').classList.add('hidden');
+  snapOpen(panel);
+}
+function openJoin(){
+  const panel=document.getElementById('join-panel');
+  if(!panel.classList.contains('hidden')){ panel.classList.add('hidden'); return; } // 2nd click closes it
+  document.getElementById('create-panel').classList.add('hidden');
+  snapOpen(panel);
+  renderRooms();
+}
+function roomsArray(){
+  return Object.keys(currentRooms)
+    .map(code=>Object.assign({code:code}, currentRooms[code]))
+    .sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+}
+let lastCreatedRoomCode=null;
+function generateRoom(){
+  const codeEl=document.getElementById('new-code');
+  const enterBtn=document.getElementById('enter-created-room-btn');
+  if(enterBtn) enterBtn.classList.add('hidden');
+  if(!roomsRef){ codeEl.textContent='НЕТ СВЯЗИ С СЕРВЕРОМ'; return; }
+  const code=Math.random().toString(36).slice(2,8).toUpperCase();
+  const email=getSession();
+  const users=getUsers();
+  codeEl.textContent='ОТПРАВКА...';
+  roomsRef.child(code).set({
+    host: users[email]?users[email].name:'???',
+    ownerEmail: email||null,
+    createdAt: Date.now()
+  }).then(()=>{
+    codeEl.textContent=code;
+    lastCreatedRoomCode=code;
+    if(enterBtn) enterBtn.classList.remove('hidden');
+    flashRadar();
+    renderRadarDots('СЕРВЕР РАЗВЁРНУТ · '+code); // the live listener will refresh this with the real count a moment later
+  }).catch(err=>{
+    codeEl.textContent='ОШИБКА СЕТИ';
+    console.error('Firebase write failed:',err);
+  });
+}
+function joinByCode(){
+  const code=document.getElementById('join-code').value.trim().toUpperCase();
+  const msg=document.getElementById('join-msg');
+  if(!roomsRef){ msg.textContent='Нет связи с сервером комнат.'; msg.className='msg err'; return; }
+  if(!code){ msg.textContent='Введите код комнаты.'; msg.className='msg err'; return; }
+  msg.textContent='Поиск комнаты...'; msg.className='msg';
+  // ask the server directly rather than trusting the local cache, in case it just changed
+  roomsRef.child(code).once('value').then(snap=>{
+    if(!snap.exists()){ msg.textContent='Комната не найдена.'; msg.className='msg err'; return; }
+    msg.textContent='Подключение к комнате '+code+'...'; msg.className='msg ok';
+    renderRadarDots('ПОДКЛЮЧЕНИЕ · '+code);
+    setTimeout(()=>enterRoom(code), 500);
+  }).catch(err=>{
+    msg.textContent='Ошибка связи с сервером.'; msg.className='msg err';
+    console.error('Firebase read failed:',err);
+  });
+}
+function isMyRoom(room){
+  const email=getSession();
+  if(!email) return false;
+  if(room.ownerEmail) return room.ownerEmail===email; // normal case
+  const users=getUsers();
+  const myName=users[email]?users[email].name:null;
+  return !!(myName && room.host===myName); // fallback for rooms made before ownerEmail existed
+}
+function renderRooms(){
+  const list=document.getElementById('room-list');
+  if(!list) return;
+  const rooms=roomsArray();
+  if(!rooms.length){ list.innerHTML='<div class="empty">Открытых сессий пока нет.</div>'; renderRadarDots(); return; }
+  list.innerHTML=rooms.slice(-8).reverse().map(r=>{
+    const delBtn=isMyRoom(r)?'<button class="room-del" onclick="deleteRoom(\''+r.code+'\')" title="Удалить комнату">УДАЛИТЬ</button>':'';
+    return '<div class="room-row"><span>'+r.code+' · GM: '+escapeHtml(r.host||'???')+'</span><span class="room-row-actions"><button onclick="document.getElementById(\'join-code\').value=\''+r.code+'\';joinByCode()">ВОЙТИ</button>'+delBtn+'</span></div>';
+  }).join('');
+  renderRadarDots();
+}
+function deleteRoom(code){
+  if(!roomsRef) return;
+  const room=currentRooms[code];
+  if(!room || !isMyRoom(Object.assign({code:code},room))) return; // only the creator can delete their own room
+  roomsRef.child(code).remove().catch(err=>console.error('Firebase delete failed:',err));
+  // no manual re-render needed — the live listener below updates everyone, including this tab
+  // note: any music tracks this room uploaded stay in Cloudinary — deleting them needs a
+  // signed Admin API call (API secret), which isn't safe to do from client-side code
+}
+
+// ---------- radar: one dot per open room (fed by the live Firebase cache) ----------
+function renderRadarDots(statusOverride){
+  const box=document.getElementById('radar-box');
+  const status=document.getElementById('radar-status');
+  if(!box) return;
+  box.querySelectorAll('.radar-blip').forEach(el=>el.remove());
+  const rooms=roomsArray();
+  const count=rooms.length;
+  const shown=Math.min(count,28); // cap so the circle doesn't get overcrowded
+  for(let i=0;i<shown;i++){
+    const dot=document.createElement('div');
+    dot.className='radar-blip';
+    const angle=i*137.508*(Math.PI/180); // golden-angle spread = even coverage, stable per index
+    const radius=14+((i*7)%30); // rings between ~14% and ~44% from center
+    const left=50+radius*Math.cos(angle);
+    const top=50+radius*Math.sin(angle);
+    dot.style.left=left+'%';
+    dot.style.top=top+'%';
+    dot.style.animationDuration=(1.6+Math.random()*1.4).toFixed(2)+'s';
+    dot.style.animationDelay=(Math.random()*1.5).toFixed(2)+'s';
+    box.appendChild(dot);
+  }
+  if(count>0){ box.classList.add('active'); } else { box.classList.remove('active'); }
+  if(status) status.textContent=statusOverride || (count>0 ? ('ОБНАРУЖЕНО СЕРВЕРОВ: '+count) : 'ОЖИДАНИЕ СИГНАЛА');
+}
+function flashRadar(){
+  const box=document.getElementById('radar-box');
+  if(!box) return;
+  box.classList.remove('radar-alert'); void box.offsetWidth; // restart animation if already mid-flash
+  box.classList.add('radar-alert');
+  setTimeout(()=>box.classList.remove('radar-alert'),900);
+}
+// ---------- live, cross-device sync ----------
+// This fires for EVERY browser connected to the database, on any device, the
+// instant a room is created/deleted anywhere — this is what makes the radar
+// light up for every player, not just the one who made the room.
+if(roomsRef){
+  roomsRef.on('value', snapshot=>{
+    const previousCount=Object.keys(currentRooms).length;
+    currentRooms = snapshot.val() || {};
+    const newCount=Object.keys(currentRooms).length;
+    const mainArea=document.getElementById('main-area');
+    const loggedIn = mainArea && !mainArea.classList.contains('hidden');
+    if(roomsSyncReady && loggedIn && newCount>previousCount){
+      flashRadar();
+      showToast('Обнаружена новая сессия');
+      addNotification('Новая игровая сессия обнаружена на радаре');
+    }
+    roomsSyncReady=true;
+    renderRooms();
+  }, err=>{
+    console.error('Firebase rooms listener error:',err);
+  });
+}
+
+// ---------- game timer ----------
+let gameTimerHandle=null, gameTimerStart=null;
+function startGameTimer(){
+  if(gameTimerHandle) return; // already running this session
+  gameTimerStart=Date.now();
+  const el=document.getElementById('game-time');
+  function tick(){
+    const diff=Math.floor((Date.now()-gameTimerStart)/1000);
+    const h=String(Math.floor(diff/3600)).padStart(2,'0');
+    const m=String(Math.floor((diff%3600)/60)).padStart(2,'0');
+    const s=String(diff%60).padStart(2,'0');
+    el.textContent=h+':'+m+':'+s;
+  }
+  tick();
+  gameTimerHandle=setInterval(tick,1000);
+}
+function stopGameTimer(){
+  if(gameTimerHandle){ clearInterval(gameTimerHandle); gameTimerHandle=null; }
+  gameTimerStart=null;
+  const el=document.getElementById('game-time');
+  if(el) el.textContent='00:00:00';
+}
+
+// ---------- sound visualizer (purely decorative — no audio input, just moving bars) ----------
+function buildSoundVis(){
+  const vis=document.getElementById('sound-vis');
+  if(!vis || vis.childElementCount) return;
+  const BARS=52;
+  for(let i=0;i<BARS;i++){
+    const bar=document.createElement('div');
+    bar.className='sound-bar';
+    const h1=(0.18+Math.random()*0.15).toFixed(2);
+    const h2=(0.5+Math.random()*0.35).toFixed(2);
+    const dur=(0.7+Math.random()*0.9).toFixed(2);
+    const delay=(Math.random()*1.2).toFixed(2);
+    bar.style.setProperty('--h1',h1);
+    bar.style.setProperty('--h2',h2);
+    bar.style.animationDuration=dur+'s';
+    bar.style.animationDelay=delay+'s';
+    vis.appendChild(bar);
+  }
+}
+
+// ---------- toast ----------
+function showToast(text){
+  const t=document.getElementById('toast');
+  t.textContent=text;
+  t.classList.add('show');
+  clearTimeout(t._hideTimer);
+  t._hideTimer=setTimeout(()=>t.classList.remove('show'),3200);
+}
+
+// ---------- notifications (mail) ----------
+const NOTIF_KEY='vng_notifications';
+function getNotifications(){ try{return JSON.parse(localStorage.getItem(NOTIF_KEY))||[];}catch(e){return [];} }
+function saveNotifications(n){ try{localStorage.setItem(NOTIF_KEY,JSON.stringify(n));}catch(e){} }
+function addNotification(text){
+  const n=getNotifications();
+  n.push({text:text, time:new Date().toLocaleString('ru-RU')});
+  saveNotifications(n.slice(-30));
+}
+function renderMailList(){
+  const list=document.getElementById('mail-list');
+  if(!list) return;
+  const n=getNotifications();
+  if(!n.length){ list.innerHTML='<div class="empty">Нет новых уведомлений.</div>'; return; }
+  list.innerHTML=n.slice().reverse().map(x=>
+    '<div class="mail-row"><div class="mail-time px-font">'+x.time+'</div><div>'+escapeHtml(x.text)+'</div></div>'
+  ).join('');
+}
+
+// ---------- JSON file storage ----------
+const FILES_KEY='vng_json_files';
+function getStoredFiles(){ try{return JSON.parse(localStorage.getItem(FILES_KEY))||[];}catch(e){return [];} }
+function saveStoredFiles(f){ try{localStorage.setItem(FILES_KEY,JSON.stringify(f));}catch(e){} }
+function setupFileDrop(){
+  const drop=document.getElementById('file-drop');
+  if(!drop) return;
+  drop.addEventListener('dragover',e=>{ e.preventDefault(); drop.classList.add('dragover'); });
+  drop.addEventListener('dragleave',()=>drop.classList.remove('dragover'));
+  drop.addEventListener('drop',e=>{
+    e.preventDefault(); drop.classList.remove('dragover');
+    if(e.dataTransfer && e.dataTransfer.files) handleJsonUpload(e.dataTransfer.files);
+  });
+}
+function handleJsonUpload(fileList){
+  const msg=document.getElementById('files-msg');
+  const files=Array.from(fileList||[]);
+  if(!files.length) return;
+  let pending=files.length, okCount=0, errCount=0;
+  files.forEach(file=>{
+    if(!/\.json$/i.test(file.name)){
+      errCount++; pending--; if(pending===0) finish();
+      return;
+    }
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        JSON.parse(reader.result); // validate
+        const stored=getStoredFiles();
+        stored.push({id:Date.now()+'-'+Math.random().toString(36).slice(2,7), name:file.name, content:reader.result, date:new Date().toLocaleString('ru-RU')});
+        saveStoredFiles(stored);
+        okCount++;
+      }catch(e){ errCount++; }
+      pending--; if(pending===0) finish();
+    };
+    reader.onerror=()=>{ errCount++; pending--; if(pending===0) finish(); };
+    reader.readAsText(file);
+  });
+  function finish(){
+    if(msg){
+      if(okCount && !errCount){ msg.textContent='Загружено файлов: '+okCount+'.'; msg.className='msg ok'; }
+      else if(okCount && errCount){ msg.textContent='Загружено: '+okCount+', ошибок: '+errCount+' (не JSON).'; msg.className='msg err'; }
+      else { msg.textContent='Ошибка: файл(ы) не распознаны как JSON.'; msg.className='msg err'; }
+    }
+    renderFilesList();
+  }
+}
+function deleteStoredFile(id){
+  saveStoredFiles(getStoredFiles().filter(f=>f.id!==id));
+  renderFilesList();
+}
+function downloadStoredFile(id){
+  const f=getStoredFiles().find(x=>x.id===id);
+  if(!f) return;
+  const blob=new Blob([f.content],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=f.name; document.body.appendChild(a); a.click();
+  a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function renderFilesList(){
+  const list=document.getElementById('files-list');
+  if(!list) return;
+  const files=getStoredFiles();
+  if(!files.length){ list.innerHTML='<div class="empty">Файлы не загружены.</div>'; return; }
+  list.innerHTML=files.slice().reverse().map(f=>
+    '<div class="file-row"><div class="file-name" title="'+escapeHtml(f.name)+'">'+escapeHtml(f.name)+'</div>'+
+    '<div class="file-actions">'+
+    '<button onclick="downloadStoredFile(\''+f.id+'\')">↓</button>'+
+    '<button onclick="deleteStoredFile(\''+f.id+'\')">✕</button>'+
+    '</div></div>'
+  ).join('');
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ---------- music panel: host builds a local playlist, playback is shared with the room ----------
+// The playlist itself (IndexedDB for the mp3 bytes, localStorage for names/order) stays
+// local to the host's browser and isn't tied to any room, exactly as before. But when the
+// host hits play, that one track is uploaded to Firebase Storage and its URL + a play/pause
+// timeline is written to the room's record, so every connected client's <audio> element
+// (including the host's own) stays in sync off that shared state.
+const MUSIC_KEY='vng_music_playlist';
+const MUSIC_VOLUME_KEY='vng_music_volume';
+let musicDb=null, musicCurrentIndex=-1;
+let roomMusicRef=null, currentRoomMusic=null; // live room playback state
+let musicLoopPreference=false; // host's "repeat current track" toggle — carries forward across next/prev
+const musicUploadCache={}; // "<roomCode>|<trackId>" -> Storage download URL, so replaying a track doesn't re-upload it
+function getMusicPlaylist(){ try{return JSON.parse(localStorage.getItem(MUSIC_KEY))||[];}catch(e){return [];} }
+function saveMusicPlaylist(list){ try{localStorage.setItem(MUSIC_KEY,JSON.stringify(list));}catch(e){} }
+function getMusicVolume(){ const v=parseFloat(localStorage.getItem(MUSIC_VOLUME_KEY)); return isNaN(v)?1:Math.min(1,Math.max(0,v)); }
+function setMusicVolume(v){
+  v=Math.min(1,Math.max(0,parseFloat(v)||0));
+  try{localStorage.setItem(MUSIC_VOLUME_KEY,String(v));}catch(e){}
+  const audioEl=document.getElementById('music-audio-el');
+  if(audioEl) audioEl.volume=v;
+}
+function openMusicDb(cb){
+  if(musicDb){ cb(musicDb); return; }
+  if(!window.indexedDB){ cb(null); return; }
+  const req=indexedDB.open('vng_music_db',1);
+  req.onupgradeneeded=()=>{ req.result.createObjectStore('tracks',{keyPath:'id'}); };
+  req.onsuccess=()=>{ musicDb=req.result; cb(musicDb); };
+  req.onerror=()=>{ cb(null); };
+}
+function musicDbPut(id,blob,cb){
+  openMusicDb(db=>{
+    if(!db){ cb(false); return; }
+    try{
+      const tx=db.transaction('tracks','readwrite');
+      tx.objectStore('tracks').put({id:id,blob:blob});
+      tx.oncomplete=()=>cb(true);
+      tx.onerror=()=>cb(false);
+    }catch(e){ cb(false); }
+  });
+}
+function musicDbGet(id,cb){
+  openMusicDb(db=>{
+    if(!db){ cb(null); return; }
+    try{
+      const tx=db.transaction('tracks','readonly');
+      const req=tx.objectStore('tracks').get(id);
+      req.onsuccess=()=>cb(req.result?req.result.blob:null);
+      req.onerror=()=>cb(null);
+    }catch(e){ cb(null); }
+  });
+}
+function musicDbDelete(id,cb){
+  openMusicDb(db=>{
+    if(!db){ cb(false); return; }
+    try{
+      const tx=db.transaction('tracks','readwrite');
+      tx.objectStore('tracks').delete(id);
+      tx.oncomplete=()=>cb(true);
+      tx.onerror=()=>cb(false);
+    }catch(e){ cb(false); }
+  });
+}
+// the <audio> element is static markup outside the modal, so it (and playback)
+// survives the modal body being rebuilt or closed — wire its events up once here
+(function(){
+  const audioEl=document.getElementById('music-audio-el');
+  if(!audioEl) return;
+  audioEl.volume=getMusicVolume();
+  audioEl.addEventListener('ended',()=>{
+    if(!isCurrentUserHost()) return; // a non-host's own 'ended' event fires locally too; only the host drives the room
+    if(currentRoomMusic && currentRoomMusic.loop && roomRecordRef){
+      roomRecordRef.child('music').update({startedAt:Date.now(), paused:false, pausedAt:0}); // same track, restart from 0
+    } else {
+      musicNext();
+    }
+  });
+  audioEl.addEventListener('play',()=>setMusicPlayPauseIcon(true));
+  audioEl.addEventListener('pause',()=>setMusicPlayPauseIcon(false));
+})();
+
+// ---- driven by the room's shared "music" record; runs for every connected client ----
+function syncRoomMusicAudio(state){
+  const audioEl=document.getElementById('music-audio-el');
+  if(!audioEl) return;
+  if(!state || !state.url){
+    if(audioEl.src){ audioEl.pause(); audioEl.removeAttribute('src'); audioEl.load(); audioEl.dataset.roomTrackId=''; }
+    return;
+  }
+  const expected = state.paused ? Math.max(0,state.pausedAt||0) : Math.max(0,(Date.now()-state.startedAt)/1000);
+  if(audioEl.dataset.roomTrackId!==String(state.trackId)){
+    audioEl.dataset.roomTrackId=String(state.trackId);
+    audioEl.src=state.url;
+    audioEl.addEventListener('loadedmetadata', function onMeta(){
+      audioEl.removeEventListener('loadedmetadata',onMeta);
+      audioEl.currentTime=expected;
+      if(!state.paused) audioEl.play().catch(()=>{});
+    });
+    if(state.paused) audioEl.pause();
+  } else if(state.paused){
+    audioEl.pause();
+    if(Math.abs(audioEl.currentTime-expected)>1) audioEl.currentTime=expected;
+  } else {
+    if(Math.abs(audioEl.currentTime-expected)>1.5) audioEl.currentTime=expected; // nudge back in sync if a client drifted
+    if(audioEl.paused) audioEl.play().catch(()=>{});
+  }
+}
+
+function musicPanelHtml(){
+  const volPct=Math.round(getMusicVolume()*100);
+  const volRow='<div class="music-vol-row px-font">'+
+    '<span>ГРОМКОСТЬ У ВАС</span>'+
+    '<input type="range" min="0" max="100" value="'+volPct+'" oninput="setMusicVolume(this.value/100)">'+
+  '</div>';
+  if(!isCurrentUserHost()){
+    return '<div class="music-now-playing px-font" id="music-now-playing" style="margin-bottom:14px;">— ничего не играет —</div>'+
+      volRow+
+      '<div class="music-note px-font">Плейлистом управляет хост — здесь можно только настроить громкость у себя, не влияя на остальных.</div>';
+  }
+  return '<div class="file-drop px-font" id="music-drop" onclick="document.getElementById(\'mp3-file-input\').click()">'+
+    '⬆ ПЕРЕТАЩИТЕ MP3 СЮДА ИЛИ НАЖМИТЕ ДЛЯ ВЫБОРА'+
+    '<input type="file" id="mp3-file-input" accept=".mp3,audio/mpeg" multiple style="display:none" onchange="handleMp3Upload(this.files)">'+
+    '</div>'+
+    '<div class="msg" id="music-msg"></div>'+
+    '<div id="music-list"></div>'+
+    '<div class="music-player-bar">'+
+      '<button type="button" class="btn-outline-sm" onclick="musicPrev()" title="Предыдущий трек">'+svgIcon('prev')+'</button>'+
+      '<button type="button" class="btn-outline-sm" id="music-playpause-btn" onclick="musicTogglePlay()" title="Играть / пауза">'+svgIcon('play')+'</button>'+
+      '<button type="button" class="btn-outline-sm" onclick="musicNext()" title="Следующий трек">'+svgIcon('next')+'</button>'+
+      '<button type="button" class="btn-outline-sm" id="music-loop-btn" onclick="musicToggleLoop()" title="Повторять трек">'+svgIcon('loop')+'</button>'+
+      '<div class="music-now-playing px-font" id="music-now-playing">— ничего не играет —</div>'+
+    '</div>'+
+    volRow+
+    '<div class="music-note px-font">Трек загружается и звучит у всех в комнате. Плейлист хранится локально у вас и не зависит от комнаты.</div>';
+}
+function initMusicModal(){
+  if(isCurrentUserHost()){ setupMusicDrop(); renderMusicList(); }
+  syncMusicPlayerUi();
+}
+function syncMusicPlayerUi(){
+  // called right after the modal body is (re)built, so the play/pause icon and
+  // now-playing label reflect the room's actual shared state, not just this client's guess
+  const audioEl=document.getElementById('music-audio-el');
+  setMusicPlayPauseIcon(!!(audioEl && audioEl.src && !audioEl.paused));
+  const nowPlaying=document.getElementById('music-now-playing');
+  if(nowPlaying) nowPlaying.textContent = (currentRoomMusic && currentRoomMusic.name) ? currentRoomMusic.name : '— ничего не играет —';
+  const loopBtn=document.getElementById('music-loop-btn');
+  if(loopBtn) loopBtn.classList.toggle('active', musicLoopPreference);
+}
+function setMusicPlayPauseIcon(isPlaying){
+  const btn=document.getElementById('music-playpause-btn');
+  if(btn) btn.innerHTML=isPlaying?svgIcon('pause'):svgIcon('play');
+}
+function setupMusicDrop(){
+  const drop=document.getElementById('music-drop');
+  if(!drop) return;
+  drop.addEventListener('dragover',e=>{ e.preventDefault(); drop.classList.add('dragover'); });
+  drop.addEventListener('dragleave',()=>drop.classList.remove('dragover'));
+  drop.addEventListener('drop',e=>{
+    e.preventDefault(); drop.classList.remove('dragover');
+    if(e.dataTransfer && e.dataTransfer.files) handleMp3Upload(e.dataTransfer.files);
+  });
+}
+function handleMp3Upload(fileList){
+  const msg=document.getElementById('music-msg');
+  const files=Array.from(fileList||[]);
+  if(!files.length) return;
+  let pending=files.length, okCount=0, errCount=0;
+  files.forEach(file=>{
+    const looksLikeMp3=/\.mp3$/i.test(file.name) || file.type==='audio/mpeg';
+    if(!looksLikeMp3){ errCount++; pending--; if(pending===0) finish(); return; }
+    const id=Date.now()+'-'+Math.random().toString(36).slice(2,7);
+    musicDbPut(id,file,ok=>{
+      if(ok){
+        const list=getMusicPlaylist();
+        list.push({id:id, name:file.name, date:new Date().toLocaleString('ru-RU')});
+        saveMusicPlaylist(list);
+        okCount++;
+      } else errCount++;
+      pending--; if(pending===0) finish();
+    });
+  });
+  function finish(){
+    if(msg){
+      if(okCount && !errCount){ msg.textContent='Загружено треков: '+okCount+'.'; msg.className='msg ok'; }
+      else if(okCount && errCount){ msg.textContent='Загружено: '+okCount+', ошибок: '+errCount+' (не MP3).'; msg.className='msg err'; }
+      else { msg.textContent='Ошибка: файл(ы) не распознаны как MP3.'; msg.className='msg err'; }
+    }
+    renderMusicList();
+  }
+}
+function renderMusicList(){
+  const list=document.getElementById('music-list');
+  if(!list) return;
+  const tracks=getMusicPlaylist();
+  if(!tracks.length){ list.innerHTML='<div class="empty">Плейлист пуст.</div>'; return; }
+  list.innerHTML=tracks.map((t,i)=>
+    '<div class="file-row music-row'+(i===musicCurrentIndex?' playing':'')+'">'+
+    '<div class="file-name" title="'+escapeHtml(t.name)+'" onclick="broadcastPlayTrack('+i+')">'+(i===musicCurrentIndex?'♪ ':'')+escapeHtml(t.name)+'</div>'+
+    '<div class="file-actions">'+
+    '<button onclick="broadcastPlayTrack('+i+')" title="Играть всем в комнате">'+svgIcon('play')+'</button>'+
+    '<button onclick="deleteMusicTrack(\''+t.id+'\')" title="Удалить">✕</button>'+
+    '</div></div>'
+  ).join('');
+}
+function ensureTrackUploaded(t,cb){
+  if(!currentRoomCode){ cb(null,'no-room'); return; }
+  if(!CLOUDINARY_CLOUD_NAME || CLOUDINARY_CLOUD_NAME.indexOf('YOUR_')===0 ||
+     !CLOUDINARY_UPLOAD_PRESET || CLOUDINARY_UPLOAD_PRESET.indexOf('YOUR_')===0){
+    cb(null,'no-cloudinary-config'); return;
+  }
+  const cacheKey=currentRoomCode+'|'+t.id;
+  if(musicUploadCache[cacheKey]){ cb(musicUploadCache[cacheKey]); return; }
+  musicDbGet(t.id, blob=>{
+    if(!blob){ cb(null,'no-blob'); return; }
+    const form=new FormData();
+    form.append('file',blob,t.name);
+    form.append('upload_preset',CLOUDINARY_UPLOAD_PRESET);
+    form.append('folder','rooms/'+currentRoomCode+'/music');
+    // audio files go through Cloudinary's "video" resource type endpoint
+    fetch('https://api.cloudinary.com/v1_1/'+CLOUDINARY_CLOUD_NAME+'/video/upload', {method:'POST', body:form})
+      .then(res=>res.json().then(data=>({ok:res.ok,data})))
+      .then(({ok,data})=>{
+        if(!ok || !data.secure_url){
+          console.error('Cloudinary upload failed:',data);
+          cb(null, (data&&data.error&&data.error.message)||'cloudinary-error');
+          return;
+        }
+        musicUploadCache[cacheKey]=data.secure_url;
+        cb(data.secure_url);
+      })
+      .catch(err=>{ console.error('Cloudinary upload failed:',err); cb(null,'network-error'); });
+  });
+}
+function broadcastPlayTrack(i){
+  if(!isCurrentUserHost() || !roomRecordRef) return;
+  const tracks=getMusicPlaylist();
+  const t=tracks[i]; if(!t) return;
+  const msg=document.getElementById('music-msg');
+  if(msg){ msg.textContent='Загрузка трека для комнаты…'; msg.className='msg'; }
+  ensureTrackUploaded(t, (url,errCode)=>{
+    if(!url){
+      let text='Не удалось загрузить трек в комнату ('+errCode+').';
+      if(errCode==='no-cloudinary-config'){
+        text='Cloudinary не настроен: впишите CLOUDINARY_CLOUD_NAME и CLOUDINARY_UPLOAD_PRESET в коде.';
+      } else if(errCode==='no-blob'){
+        text='Файл трека не найден в этом браузере — удалите трек и загрузите его заново.';
+      } else if(errCode==='network-error'){
+        text='Нет связи с Cloudinary (проверьте сеть/блокировщик рекламы).';
+      }
+      if(msg){ msg.textContent=text; msg.className='msg err'; }
+      return;
+    }
+    musicCurrentIndex=i;
+    const musicRef=roomRecordRef.child('music');
+    musicRef.set({trackId:t.id, name:t.name, url:url, startedAt:Date.now(), paused:false, pausedAt:0, loop:musicLoopPreference});
+    musicRef.onDisconnect().remove(); // if the host drops offline, stop the music for everyone instead of looping forever
+    if(msg) msg.textContent='';
+    renderMusicList();
+  });
+}
+function musicToggleLoop(){
+  if(!isCurrentUserHost()) return;
+  musicLoopPreference=!musicLoopPreference;
+  if(roomRecordRef && currentRoomMusic){
+    roomRecordRef.child('music').update({loop:musicLoopPreference}); // affects the currently playing track immediately
+  }
+  syncMusicPlayerUi(); // reflect the toggle even if nothing is playing yet
+}
+function musicTogglePlay(){
+  if(!isCurrentUserHost() || !roomRecordRef) return;
+  if(!currentRoomMusic){
+    const tracks=getMusicPlaylist();
+    if(tracks.length) broadcastPlayTrack(musicCurrentIndex>=0?musicCurrentIndex:0);
+    return;
+  }
+  const musicRef=roomRecordRef.child('music');
+  if(currentRoomMusic.paused){
+    musicRef.update({paused:false, startedAt:Date.now()-(currentRoomMusic.pausedAt||0)*1000});
+  } else {
+    const audioEl=document.getElementById('music-audio-el');
+    musicRef.update({paused:true, pausedAt: audioEl?audioEl.currentTime:0});
+  }
+}
+function musicNext(){
+  if(!isCurrentUserHost()) return; // a non-host's own 'ended' event also fires locally; only the host advances the room
+  const tracks=getMusicPlaylist();
+  if(!tracks.length) return;
+  broadcastPlayTrack((( musicCurrentIndex>=0?musicCurrentIndex:-1 )+1+tracks.length)%tracks.length);
+}
+function musicPrev(){
+  if(!isCurrentUserHost()) return;
+  const tracks=getMusicPlaylist();
+  if(!tracks.length) return;
+  broadcastPlayTrack(((musicCurrentIndex>=0?musicCurrentIndex:0)-1+tracks.length)%tracks.length);
+}
+function deleteMusicTrack(id){
+  if(!isCurrentUserHost()) return;
+  const tracks=getMusicPlaylist();
+  const idx=tracks.findIndex(t=>t.id===id);
+  if(idx===-1) return;
+  const wasPlaying=(idx===musicCurrentIndex);
+  musicDbDelete(id,()=>{});
+  saveMusicPlaylist(tracks.filter(t=>t.id!==id));
+  if(wasPlaying && roomRecordRef){
+    roomRecordRef.child('music').remove(); // stop it for the whole room, not just locally
+  } else if(idx<musicCurrentIndex){
+    musicCurrentIndex--; // list just shifted up under the still-playing track
+  }
+  renderMusicList();
+}
+
+// ---------- room join: BIOS-style loading screen, then placeholder room ----------
+function enterRoom(code){
+  document.getElementById('app-screen').classList.add('hidden');
+  const decor=document.querySelector('.bg-decor');
+  if(decor) decor.classList.add('decor-hidden');
+  const boot=document.getElementById('room-boot-screen');
+  const linesEl=document.getElementById('room-boot-lines');
+  linesEl.innerHTML='';
+  snapOpen(boot);
+
+  const lines=[
+    'VNG BIOS v2.2.0   (C) 1987-2026 VNG Systems',
+    'CPU: 80486DX2-66 ................ OK',
+    'Memory test: 640K OK',
+    'C:\\>VNG.EXE /ROOM "'+(code||'???')+'"',
+    '',
+    'Establishing uplink.......... OK',
+    'Authenticating operator...... OK',
+    'Loading room data............ OK',
+    '',
+    'Joined successfully'
+  ];
+
+  let li=0;
+  function nextLine(){
+    if(li>=lines.length){
+      setTimeout(()=>showRoomPlaceholder(code),700);
+      return;
+    }
+    const text=lines[li];
+    const lineDiv=document.createElement('div');
+    if(text==='Joined successfully') lineDiv.classList.add('joined-ok');
+    linesEl.appendChild(lineDiv);
+    typeLine(lineDiv,text,()=>{
+      li++;
+      setTimeout(nextLine, text===''?120:260+Math.random()*260);
+    });
+  }
+  function typeLine(el,text,done){
+    if(!text){ done(); return; }
+    let i=0;
+    (function step(){
+      el.textContent=text.slice(0,i)+(i<text.length?'▌':'');
+      i++;
+      if(i>text.length){ el.textContent=text; done(); return; }
+      setTimeout(step,8+Math.random()*22);
+    })();
+  }
+  nextLine();
+}
+function showRoomPlaceholder(code){
+  document.getElementById('room-boot-screen').classList.add('hidden');
+  const codeEl=document.getElementById('room-screen-code');
+  if(codeEl) codeEl.textContent=code?('· '+code):'';
+  const room=document.getElementById('room-screen');
+  room.classList.remove('hidden');
+  room.classList.add('crt-on');
+  setTimeout(()=>room.classList.remove('crt-on'),500);
+  prepGlitch();
+  enterRoomLive(code);
+}
+function leaveRoomPlaceholder(){
+  closeStartMenu();
+  leaveRoomLive();
+  document.getElementById('room-screen').classList.add('hidden');
+  const decor=document.querySelector('.bg-decor');
+  if(decor) decor.classList.remove('decor-hidden');
+  const app=document.getElementById('app-screen');
+  app.classList.remove('hidden');
+  app.classList.add('crt-on');
+  setTimeout(()=>app.classList.remove('crt-on'),500);
+  document.getElementById('create-panel').classList.add('hidden');
+  document.getElementById('join-panel').classList.add('hidden');
+}
+
+// ======================================================================
+// TASKBAR + START MENU
+// ======================================================================
+// shared open/close reveal used by every window in the room (start menu, the
+// toggleable panels, and the popup modals) so they all animate the same way:
+// bottom-to-top on open, and the same motion in reverse on close.
+function openWindowAnim(el){
+  if(!el) return;
+  el.classList.remove('hidden');
+  el.classList.remove('crt-off-up');
+  el.classList.add('crt-on-up');
+  setTimeout(()=>el.classList.remove('crt-on-up'),500);
+}
+function closeWindowAnim(el,after){
+  if(!el){ if(after) after(); return; }
+  el.classList.remove('crt-on-up');
+  el.classList.add('crt-off-up');
+  setTimeout(()=>{
+    el.classList.remove('crt-off-up');
+    el.classList.add('hidden');
+    if(after) after();
+  },500);
+}
+
+function toggleStartMenu(){
+  const menu=document.getElementById('start-menu');
+  const btn=document.getElementById('taskbar-start-btn');
+  if(!menu) return;
+  const opening=menu.classList.contains('hidden');
+  if(opening){
+    openWindowAnim(menu);
+    if(btn) btn.classList.add('pressed');
+    const tag=document.getElementById('start-menu-tag');
+    if(tag) tag.textContent='I fuck furniture · '+currentPlayerName();
+  } else {
+    closeStartMenu();
+  }
+}
+function closeStartMenu(){
+  const menu=document.getElementById('start-menu');
+  const btn=document.getElementById('taskbar-start-btn');
+  if(btn) btn.classList.remove('pressed');
+  if(!menu || menu.classList.contains('hidden')) return;
+  closeWindowAnim(menu);
+}
+document.addEventListener('click',e=>{
+  const menu=document.getElementById('start-menu');
+  const startBtn=document.getElementById('taskbar-start-btn');
+  if(!menu || menu.classList.contains('hidden')) return;
+  if(menu.contains(e.target) || (startBtn && startBtn.contains(e.target))) return;
+  closeStartMenu();
+});
+function comingSoon(label){
+  showToast(label+' — скоро будет доступно');
+  closeStartMenu();
+}
+
+// ---------- windows: toggle the 4 existing room panels on/off from the taskbar/start menu ----------
+const ROOM_WINDOW_SELECTORS={sheets:'.sheets-panel', dice:'.dice-panel', chat:'.chat-panel', players:'.players-panel'};
+function toggleWindowPanel(key){
+  const sel=ROOM_WINDOW_SELECTORS[key];
+  const panel=sel && document.querySelector(sel);
+  if(!panel) return;
+  const btn=document.querySelector('.taskbar-task[data-win="'+key+'"]');
+  if(panel.classList.contains('hidden')){
+    openWindowAnim(panel);
+    if(btn) btn.classList.add('active');
+  } else {
+    if(btn) btn.classList.remove('active');
+    closeWindowAnim(panel);
+  }
+}
+// ---------- system menu actions ----------
+function copyInvite(){
+  const code=currentRoomCode;
+  closeStartMenu();
+  if(!code){ showToast('Нет активной комнаты'); return; }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code)
+      .then(()=>showToast('Код комнаты скопирован: '+code))
+      .catch(()=>showToast('Не удалось скопировать: '+code));
+  } else {
+    showToast('Код комнаты: '+code);
+  }
+}
+function pingEveryone(){
+  closeStartMenu();
+  pushChatMessage('chat','📢 Все в сборе? Загрузка у всех!');
+  showToast('Сигнал отправлен всем игрокам');
+}
+function deleteCurrentRoomFromMenu(){
+  closeStartMenu();
+  if(!currentRoomCode) return;
+  const room=currentRooms[currentRoomCode];
+  if(!room || !isMyRoom(Object.assign({code:currentRoomCode},room))){
+    showToast('Удалить комнату может только её создатель');
+    return;
+  }
+  if(!confirm('Удалить комнату '+currentRoomCode+' безвозвратно? Это действие нельзя отменить.')) return;
+  deleteRoom(currentRoomCode);
+  leaveRoomPlaceholder();
+}
+
+// ---------- taskbar tray: clock / uptime / online count ----------
+let taskbarClockHandle=null, taskbarUptimeHandle=null, roomEnterTime=null;
+function startTaskbarWidgets(){
+  roomEnterTime=Date.now();
+  updateTaskbarClock();
+  updateTaskbarUptime();
+  updateTaskbarOnlineCount();
+  taskbarClockHandle=setInterval(updateTaskbarClock,1000);
+  taskbarUptimeHandle=setInterval(updateTaskbarUptime,1000);
+}
+function stopTaskbarWidgets(){
+  if(taskbarClockHandle) clearInterval(taskbarClockHandle);
+  if(taskbarUptimeHandle) clearInterval(taskbarUptimeHandle);
+  taskbarClockHandle=null; taskbarUptimeHandle=null; roomEnterTime=null;
+}
+function updateTaskbarClock(){
+  const el=document.getElementById('taskbar-clock');
+  if(!el) return;
+  const d=new Date();
+  el.textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+}
+function updateTaskbarUptime(){
+  const el=document.getElementById('taskbar-uptime');
+  if(!el || !roomEnterTime) return;
+  const diff=Math.floor((Date.now()-roomEnterTime)/1000);
+  el.textContent=String(Math.floor(diff/60)).padStart(2,'0')+':'+String(diff%60).padStart(2,'0');
+}
+function updateTaskbarOnlineCount(){
+  const el=document.getElementById('taskbar-online-count');
+  if(el) el.textContent=String(Object.keys(lastPlayersSnapshot||{}).length);
+}
+
+// ---------- calculator ----------
+function calculatorHtml(){
+  return '<div class="calc-display px-font" id="calc-display">0</div>'+
+    '<div class="calc-grid">'+
+      '<button class="calc-btn calc-op" onclick="calcClear()">C</button>'+
+      '<button class="calc-btn calc-op" onclick="calcSign()">±</button>'+
+      '<button class="calc-btn calc-op" onclick="calcPercent()">%</button>'+
+      '<button class="calc-btn calc-op" onclick="calcOperator(\'÷\')">÷</button>'+
+      '<button class="calc-btn" onclick="calcDigit(\'7\')">7</button>'+
+      '<button class="calc-btn" onclick="calcDigit(\'8\')">8</button>'+
+      '<button class="calc-btn" onclick="calcDigit(\'9\')">9</button>'+
+      '<button class="calc-btn calc-op" onclick="calcOperator(\'×\')">×</button>'+
+      '<button class="calc-btn" onclick="calcDigit(\'4\')">4</button>'+
+      '<button class="calc-btn" onclick="calcDigit(\'5\')">5</button>'+
+      '<button class="calc-btn" onclick="calcDigit(\'6\')">6</button>'+
+      '<button class="calc-btn calc-op" onclick="calcOperator(\'−\')">−</button>'+
+      '<button class="calc-btn" onclick="calcDigit(\'1\')">1</button>'+
+      '<button class="calc-btn" onclick="calcDigit(\'2\')">2</button>'+
+      '<button class="calc-btn" onclick="calcDigit(\'3\')">3</button>'+
+      '<button class="calc-btn calc-op" onclick="calcOperator(\'+\')">+</button>'+
+      '<button class="calc-btn calc-zero" onclick="calcDigit(\'0\')">0</button>'+
+      '<button class="calc-btn" onclick="calcDot()">.</button>'+
+      '<button class="calc-btn calc-eq" onclick="calcEquals()">=</button>'+
+    '</div>';
+}
+let calcState={cur:'0',prev:null,op:null,overwrite:false};
+function initCalculator(){ calcState={cur:'0',prev:null,op:null,overwrite:false}; calcRender(); }
+function calcRender(){ const el=document.getElementById('calc-display'); if(el) el.textContent=calcState.cur; }
+function calcDigit(d){
+  if(calcState.cur==='ERR') calcState.cur='0';
+  if(calcState.overwrite){ calcState.cur=d; calcState.overwrite=false; }
+  else if(calcState.cur==='0'){ calcState.cur=d; }
+  else { calcState.cur+=d; }
+  calcRender();
+}
+function calcDot(){
+  if(calcState.overwrite || calcState.cur==='ERR'){ calcState.cur='0.'; calcState.overwrite=false; calcRender(); return; }
+  if(!calcState.cur.includes('.')) calcState.cur+='.';
+  calcRender();
+}
+function calcClear(){ calcState={cur:'0',prev:null,op:null,overwrite:false}; calcRender(); }
+function calcSign(){ calcState.cur=String(parseFloat(calcState.cur)*-1); calcRender(); }
+function calcPercent(){ calcState.cur=String(parseFloat(calcState.cur)/100); calcRender(); }
+function calcCompute(a,b,op){
+  if(op==='+') return a+b;
+  if(op==='−') return a-b;
+  if(op==='×') return a*b;
+  if(op==='÷') return b===0?NaN:a/b;
+  return b;
+}
+function formatCalcNum(n){
+  if(Number.isNaN(n) || !isFinite(n)) return 'ERR';
+  return String(Math.round(n*1e8)/1e8);
+}
+function calcOperator(op){
+  const n=parseFloat(calcState.cur);
+  if(calcState.op!==null && !calcState.overwrite){
+    calcState.prev=calcCompute(calcState.prev,n,calcState.op);
+  } else {
+    calcState.prev=n;
+  }
+  calcState.op=op;
+  calcState.overwrite=true;
+  calcState.cur=formatCalcNum(calcState.prev);
+  calcRender();
+}
+function calcEquals(){
+  if(calcState.op===null) return;
+  const result=calcCompute(calcState.prev,parseFloat(calcState.cur),calcState.op);
+  calcState.cur=formatCalcNum(result);
+  calcState.prev=null; calcState.op=null; calcState.overwrite=true;
+  calcRender();
+}
+
+// ---------- whiteboard (MS-Paint-style freehand canvas) ----------
+function whiteboardHtml(){
+  return '<div class="wb-toolbar px-font">'+
+    '<div class="wb-colors" id="wb-colors">'+
+      '<button class="wb-color active" style="background:#03fc0f" onclick="wbSetColor(\'#03fc0f\',this)"></button>'+
+      '<button class="wb-color" style="background:#ffffff" onclick="wbSetColor(\'#ffffff\',this)"></button>'+
+      '<button class="wb-color" style="background:#ff3b6e" onclick="wbSetColor(\'#ff3b6e\',this)"></button>'+
+      '<button class="wb-color" style="background:#3bd4ff" onclick="wbSetColor(\'#3bd4ff\',this)"></button>'+
+      '<button class="wb-color" style="background:#ffd93b" onclick="wbSetColor(\'#ffd93b\',this)"></button>'+
+      '<button class="wb-color" style="background:#000;border-color:var(--green-dim);" onclick="wbSetColor(\'#000000\',this)"></button>'+
+    '</div>'+
+    '<label class="wb-size-label">Толщина <input type="range" id="wb-size" min="1" max="20" value="3" oninput="wbSetSize(this.value)"></label>'+
+    '<button class="btn-outline-sm px-font" onclick="wbClear()">[ ОЧИСТИТЬ ]</button>'+
+  '</div>'+
+  '<canvas id="wb-canvas" class="wb-canvas"></canvas>';
+}
+let wbCtx=null, wbDrawing=false, wbColor='#03fc0f', wbSize=3, wbLast=null, wbGlobalUpListenerAdded=false;
+function initWhiteboard(){
+  const canvas=document.getElementById('wb-canvas');
+  if(!canvas) return;
+  const rect=canvas.getBoundingClientRect();
+  canvas.width=Math.max(300,Math.floor(rect.width));
+  canvas.height=Math.max(240,Math.floor(rect.height));
+  wbCtx=canvas.getContext('2d');
+  wbCtx.fillStyle='#000'; wbCtx.fillRect(0,0,canvas.width,canvas.height);
+  wbCtx.lineCap='round'; wbCtx.lineJoin='round';
+  wbColor='#03fc0f'; wbSize=3; wbLast=null;
+  canvas.onpointerdown=e=>{ wbDrawing=true; wbLast=wbPos(canvas,e); wbStroke(wbLast,wbLast); };
+  canvas.onpointermove=e=>{ if(!wbDrawing) return; const p=wbPos(canvas,e); wbStroke(wbLast,p); wbLast=p; };
+  if(!wbGlobalUpListenerAdded){
+    window.addEventListener('pointerup',()=>{ wbDrawing=false; });
+    wbGlobalUpListenerAdded=true;
+  }
+}
+function wbPos(canvas,e){
+  const r=canvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*(canvas.width/r.width), y:(e.clientY-r.top)*(canvas.height/r.height)};
+}
+function wbStroke(a,b){
+  if(!wbCtx || !a || !b) return;
+  wbCtx.strokeStyle=wbColor; wbCtx.lineWidth=wbSize;
+  wbCtx.beginPath(); wbCtx.moveTo(a.x,a.y); wbCtx.lineTo(b.x,b.y); wbCtx.stroke();
+}
+function wbSetColor(c,btn){
+  wbColor=c;
+  document.querySelectorAll('.wb-color').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+}
+function wbSetSize(v){ wbSize=parseInt(v,10)||3; }
+function wbClear(){
+  const canvas=document.getElementById('wb-canvas');
+  if(!wbCtx || !canvas) return;
+  wbCtx.fillStyle='#000'; wbCtx.fillRect(0,0,canvas.width,canvas.height);
+}
+function openCalculator(){ closeStartMenu(); openModal('calculator'); }
+function openWhiteboard(){ closeStartMenu(); openModal('whiteboard'); }
+
+// ======================================================================
+// LIVE ROOM: players list, chat + rolls, dice roller
+// ======================================================================
+let currentRoomCode=null, currentPlayerId=null, playersLiveRef=null, chatLiveRef=null;
+let roomRecordRef=null, currentRoomOwnerEmail=null; // GM Tools: host identity for this room
+let npcEditingId=null; // set to an NPC's key while the GM is editing it; null = editing your own sheet
+let chatFilter='all', chatCache={};
+let sheetsRef=null, sheetsCache={}, sheetsPanelMode='own', sheetsViewingId=null;
+let lastPlayersSnapshot={};
+
+function sanitizeKey(s){ return String(s||'').replace(/[.#$\[\]]/g,'_'); }
+function currentPlayerName(){
+  const email=getSession();
+  const users=getUsers();
+  return (email && users[email]) ? users[email].name : ('Гость-'+Math.floor(Math.random()*900+100));
+}
+function isCurrentUserHost(){
+  const email=getSession();
+  return !!(email && currentRoomOwnerEmail && email===currentRoomOwnerEmail);
+}
+function applyGmVisibility(){
+  const host=isCurrentUserHost();
+  document.querySelectorAll('.gm-only').forEach(function(el){ el.classList.toggle('hidden', !host); });
+  if(sheetsRef) renderSheetsPanel(); // the NPC roster bar (and its management controls) only shows for the host
+  refreshMusicModalIfOpen(); // the music playlist/uploader only shows for the host
+}
+function isGmPanelOpen(){
+  const overlay=document.getElementById('modal-overlay');
+  const title=document.getElementById('modal-title');
+  return !!(overlay && title && !overlay.classList.contains('hidden') && title.textContent.indexOf('ПАНЕЛЬ ГМ')!==-1);
+}
+function isMusicModalOpen(){
+  const overlay=document.getElementById('modal-overlay');
+  const title=document.getElementById('modal-title');
+  return !!(overlay && title && !overlay.classList.contains('hidden') && title.textContent.indexOf('МУЗЫКА')!==-1);
+}
+function refreshMusicModalIfOpen(){
+  // host status can change mid-session (GM transfer) while this modal happens to be open
+  if(!isMusicModalOpen()) return;
+  document.getElementById('modal-body').innerHTML=musicPanelHtml();
+  initMusicModal();
+}
+
+// ======================================================================
+// GM TOOLS — host-only room management (player roster, stage darkness,
+// screen messages, polls). Ported from GMPanel.tsx / GmRoomTools.tsx,
+// minus anything that needed a real backend (playlists, per-player themes).
+// ======================================================================
+function gmPanelHtml(){
+  return '<div class="gm-section">'+
+      '<div class="gm-section-title px-font">ИГРОКИ</div>'+
+      '<div id="gm-roster-list">'+gmRosterListHtml()+'</div>'+
+    '</div>'+
+    '<div class="gm-section">'+
+      '<div class="gm-section-title px-font">ОСВЕЩЕНИЕ СЦЕНЫ</div>'+
+      '<input type="range" id="gm-darkness-slider" min="0" max="100" value="'+currentStageDarkness+'" oninput="gmSetStageDarkness(this.value)">'+
+      '<div class="gm-darkness-label px-font" id="gm-darkness-label">'+currentStageDarkness+'% света (100% = обычный свет, 0% = чёрный экран)</div>'+
+    '</div>'+
+    '<div class="gm-section">'+
+      '<div class="gm-section-title px-font">СООБЩЕНИЕ НА ЭКРАН</div>'+
+      '<div id="gm-screenmsg-section">'+gmScreenMessageSectionHtml()+'</div>'+
+    '</div>'+
+    '<div class="gm-section">'+
+      '<div class="gm-section-title px-font">ГОЛОСОВАНИЕ</div>'+
+      '<div id="gm-poll-section">'+gmPollSectionHtml()+'</div>'+
+    '</div>';
+}
+
+// ---------- roster: HP / inspiration / transfer host ----------
+function gmRosterListHtml(){
+  const ids=Object.keys(lastPlayersSnapshot);
+  if(!ids.length) return '<div class="empty">Пока никого нет</div>';
+  return ids.map(function(pid){
+    const p=lastPlayersSnapshot[pid];
+    const sheet=sheetsCache[pid];
+    const hpStat=(sheet && Array.isArray(sheet.stats)) ? sheet.stats.find(function(s){return s.name==='ХП';}) : null;
+    const insp=Number(p.inspiration)||0;
+    const isMeRow=(pid===currentPlayerId);
+    return '<div class="gm-roster-row">'+
+      '<div class="gm-roster-name px-font">'+escapeHtml(p.name||'???')+(isMeRow?' (вы)':'')+'</div>'+
+      (hpStat
+        ? ('<div class="gm-roster-stat px-font">ХП: '+escapeHtml(String(hpStat.value))+
+            ' <button class="btn-outline-sm" onclick="gmAdjustPlayerHp(\''+pid+'\',-1)">[-1]</button>'+
+            ' <button class="btn-outline-sm" onclick="gmAdjustPlayerHp(\''+pid+'\',1)">[+1]</button></div>')
+        : '<div class="gm-roster-stat px-font gm-roster-dim">нет листа / нет ХП</div>')+
+      '<div class="gm-roster-stat px-font">Вдохновение: '+insp+
+        ' <button class="btn-outline-sm" onclick="gmAdjustInspiration(\''+pid+'\',-1)">[-1]</button>'+
+        ' <button class="btn-outline-sm" onclick="gmAdjustInspiration(\''+pid+'\',1)">[+1]</button></div>'+
+      (isMeRow ? '' : '<button class="btn-outline-sm px-font" onclick="gmTransferHost(\''+pid+'\')">[ ПЕРЕДАТЬ ПРАВА ГМ ]</button>')+
+    '</div>';
+  }).join('');
+}
+function refreshGmRosterIfOpen(){
+  if(!isGmPanelOpen()) return;
+  const el=document.getElementById('gm-roster-list');
+  if(el) el.innerHTML=gmRosterListHtml();
+}
+function gmAdjustPlayerHp(pid,delta){
+  if(!isCurrentUserHost() || !sheetsRef) return;
+  const sheet=sheetsCache[pid];
+  if(!sheet || !Array.isArray(sheet.stats)){ showToast('У игрока нет листа персонажа'); return; }
+  const stats=sheet.stats.map(function(s){return Object.assign({},s);});
+  const hp=stats.find(function(s){return s.name==='ХП';});
+  if(!hp){ showToast('На листе нет характеристики ХП'); return; }
+  const cur=(typeof hp.value==='number')?hp.value:(Number(hp.value)||0);
+  hp.value=cur+delta;
+  sheetsRef.child(pid).child('stats').set(stats);
+}
+function gmAdjustInspiration(pid,delta){
+  if(!isCurrentUserHost() || !playersLiveRef) return;
+  const p=lastPlayersSnapshot[pid]||{};
+  const cur=Number(p.inspiration)||0;
+  playersLiveRef.child(pid).child('inspiration').set(cur+delta);
+}
+function gmTransferHost(pid){
+  if(!isCurrentUserHost() || !roomRecordRef) return;
+  const p=lastPlayersSnapshot[pid];
+  if(!p || !p.email){ showToast('Не удалось определить аккаунт этого игрока'); return; }
+  if(!confirm('Передать права ГМ игроку «'+(p.name||pid)+'»?')) return;
+  roomRecordRef.update({ownerEmail:p.email, host:p.name||'???'}).then(function(){
+    showToast('Права ГМ переданы игроку '+(p.name||pid));
+    closeModal();
+  });
+}
+
+// ---------- stage darkness (shared, affects everyone's screen) ----------
+let currentStageDarkness=100;
+function renderStageDarkness(val){
+  currentStageDarkness=val;
+  const overlay=document.getElementById('stage-darkness-overlay');
+  if(overlay) overlay.style.opacity=((100-val)/100).toFixed(2);
+  const label=document.getElementById('gm-darkness-label');
+  if(label) label.textContent=val+'% света (100% = обычный свет, 0% = чёрный экран)';
+  const slider=document.getElementById('gm-darkness-slider');
+  if(slider && Number(slider.value)!==val) slider.value=val;
+}
+function gmSetStageDarkness(val){
+  if(!isCurrentUserHost() || !roomRecordRef) return;
+  const n=Math.max(0,Math.min(100,parseInt(val,10)||0));
+  roomRecordRef.child('stageDarkness').set(n);
+}
+
+// ---------- screen message (GM broadcasts to everyone or one player) ----------
+let currentScreenMessage=null;
+let screenMessageDismissedAt=null; // local-only: lets a player close it on their own screen without clearing it for everyone else
+function renderScreenMessage(msg){
+  currentScreenMessage=msg;
+  const overlay=document.getElementById('screen-message-overlay');
+  if(overlay){
+    const mine = !!msg && (!msg.targetPlayerId || msg.targetPlayerId===currentPlayerId);
+    const dismissed = !!msg && screenMessageDismissedAt===msg.shownAt;
+    if(mine && !dismissed){
+      document.getElementById('screen-message-title').textContent=msg.title||'';
+      document.getElementById('screen-message-text').textContent=msg.text||'';
+      overlay.classList.remove('hidden');
+    } else {
+      overlay.classList.add('hidden');
+    }
+  }
+  if(isGmPanelOpen()){
+    const sec=document.getElementById('gm-screenmsg-section');
+    if(sec) sec.innerHTML=gmScreenMessageSectionHtml();
+  }
+}
+function dismissScreenMessageLocally(){
+  if(currentScreenMessage) screenMessageDismissedAt=currentScreenMessage.shownAt;
+  const overlay=document.getElementById('screen-message-overlay');
+  if(overlay) overlay.classList.add('hidden');
+}
+function gmScreenMessageSectionHtml(){
+  if(currentScreenMessage){
+    return '<div class="msg ok">Активно: «'+escapeHtml(currentScreenMessage.title||'(без заголовка)')+'»</div>'+
+      '<button class="btn-outline-sm px-font" onclick="gmDismissScreenMessage()">[ УБРАТЬ СООБЩЕНИЕ ]</button>';
+  }
+  const ids=Object.keys(lastPlayersSnapshot);
+  return '<input type="text" id="gm-msg-title" placeholder="Заголовок">'+
+    '<textarea id="gm-msg-text" placeholder="Текст сообщения" rows="3"></textarea>'+
+    '<select id="gm-msg-target"><option value="">Всем игрокам</option>'+
+      ids.map(function(pid){return '<option value="'+pid+'">'+escapeHtml((lastPlayersSnapshot[pid]||{}).name||pid)+'</option>';}).join('')+
+    '</select>'+
+    '<button class="btn px-font" onclick="gmSendScreenMessage()">[ ОТПРАВИТЬ ]</button>';
+}
+function gmSendScreenMessage(){
+  if(!isCurrentUserHost() || !roomRecordRef) return;
+  const titleEl=document.getElementById('gm-msg-title'), textEl=document.getElementById('gm-msg-text'), targetEl=document.getElementById('gm-msg-target');
+  const title=titleEl?titleEl.value.trim():'', text=textEl?textEl.value.trim():'', target=targetEl?targetEl.value:'';
+  if(!title && !text){ showToast('Введите текст сообщения'); return; }
+  roomRecordRef.child('screenMessage').set({title:title, text:text, targetPlayerId:target||null, shownAt:Date.now()});
+}
+function gmDismissScreenMessage(){
+  if(!isCurrentUserHost() || !roomRecordRef) return;
+  roomRecordRef.child('screenMessage').remove();
+}
+
+// ---------- polls ----------
+let currentPoll=null;
+function renderPollBanner(poll){
+  currentPoll=poll;
+  const el=document.getElementById('poll-banner');
+  if(el){
+    if(!poll){ el.classList.add('hidden'); el.innerHTML=''; }
+    else {
+      el.classList.remove('hidden');
+      const votes=poll.votes||{};
+      const myVote=votes[currentPlayerId];
+      const expired=!!(poll.endsAt && Date.now()>poll.endsAt);
+      const options=poll.options||[];
+      const counts=options.map(function(opt,i){ return Object.keys(votes).filter(function(k){return votes[k]===i;}).length; });
+      const total=counts.reduce(function(a,b){return a+b;},0)||1;
+      el.innerHTML='<div class="poll-banner-q px-font">🗳 '+escapeHtml(poll.question||'')+(expired?' (завершено)':'')+'</div>'+
+        options.map(function(opt,i){
+          const pct=Math.round(counts[i]/total*100);
+          const votedCls=(myVote===i?' voted':'');
+          return expired
+            ? ('<div class="poll-banner-opt'+votedCls+'">'+escapeHtml(opt)+' — '+counts[i]+' ('+pct+'%)</div>')
+            : ('<button class="poll-banner-opt'+votedCls+'" onclick="gmVotePoll('+i+')">'+escapeHtml(opt)+' — '+counts[i]+' ('+pct+'%)</button>');
+        }).join('');
+    }
+  }
+  if(isGmPanelOpen()){
+    const sec=document.getElementById('gm-poll-section');
+    if(sec) sec.innerHTML=gmPollSectionHtml();
+  }
+}
+function gmPollSectionHtml(){
+  return currentPoll ? gmActivePollHtml(currentPoll) : gmNewPollFormHtml();
+}
+function gmNewPollFormHtml(){
+  return '<input type="text" id="gm-poll-question" placeholder="Вопрос">'+
+    '<textarea id="gm-poll-options" placeholder="Варианты ответа, по одному на строку" rows="3"></textarea>'+
+    '<div class="dice-count-row px-font"><span>ТАЙМЕР (СЕК, 0 = БЕЗ ТАЙМЕРА)</span><input type="number" id="gm-poll-timer" value="0" min="0"></div>'+
+    '<button class="btn px-font" onclick="gmStartPoll()">[ НАЧАТЬ ГОЛОСОВАНИЕ ]</button>';
+}
+function gmActivePollHtml(poll){
+  const votes=poll.votes||{};
+  const options=poll.options||[];
+  const counts=options.map(function(opt,i){ return Object.keys(votes).filter(function(k){return votes[k]===i;}).length; });
+  const total=counts.reduce(function(a,b){return a+b;},0)||1;
+  const expired=!!(poll.endsAt && Date.now()>poll.endsAt);
+  const rows=options.map(function(opt,i){
+    return '<div class="poll-result-row px-font"><span>'+escapeHtml(opt)+'</span><span>'+counts[i]+' ('+Math.round(counts[i]/total*100)+'%)</span></div>';
+  }).join('');
+  return '<div class="msg ok">«'+escapeHtml(poll.question||'')+'»'+(expired?' — время вышло':'')+'</div>'+rows+
+    '<button class="btn-outline-sm px-font" onclick="gmEndPoll()">[ ЗАВЕРШИТЬ ГОЛОСОВАНИЕ ]</button>';
+}
+function gmStartPoll(){
+  if(!isCurrentUserHost() || !roomRecordRef) return;
+  const qEl=document.getElementById('gm-poll-question'), optsEl=document.getElementById('gm-poll-options'), timerEl=document.getElementById('gm-poll-timer');
+  const q=qEl?qEl.value.trim():'';
+  const options=(optsEl?optsEl.value:'').split('\n').map(function(s){return s.trim();}).filter(Boolean);
+  const timerSec=timerEl?(parseInt(timerEl.value,10)||0):0;
+  if(!q || options.length<2){ showToast('Нужен вопрос и минимум 2 варианта ответа'); return; }
+  roomRecordRef.child('poll').set({
+    question:q, options:options, votes:{}, createdAt:Date.now(),
+    endsAt: timerSec>0 ? Date.now()+timerSec*1000 : null
+  });
+}
+function gmEndPoll(){
+  if(!isCurrentUserHost() || !roomRecordRef) return;
+  roomRecordRef.child('poll').remove();
+}
+function gmVotePoll(optionIndex){
+  if(!roomRecordRef || !currentPlayerId || !currentPoll) return;
+  if(currentPoll.endsAt && Date.now()>currentPoll.endsAt) return; // voting closed
+  roomRecordRef.child('poll').child('votes').child(currentPlayerId).set(optionIndex);
+}
+
+function enterRoomLive(code){
+  if(!roomsRef){ showToast('Нет связи с сервером комнат'); return; }
+  currentRoomCode=code;
+  currentPlayerId=sanitizeKey(getSession()||('guest_'+Date.now()));
+
+  // live room record — separate targeted listeners so this doesn't re-fire on every
+  // chat message / stat change (those live under the same room key but we don't need them here)
+  const hostEl=document.getElementById('room-host-name');
+  if(hostEl){ const cached=currentRooms[code] && currentRooms[code].host; hostEl.textContent=cached||'…'; }
+  currentRoomOwnerEmail=null;
+  roomRecordRef=roomsRef.child(code);
+  roomRecordRef.child('ownerEmail').on('value', snap=>{ currentRoomOwnerEmail=snap.val()||null; applyGmVisibility(); });
+  roomRecordRef.child('host').on('value', snap=>{ if(hostEl) hostEl.textContent=snap.val()||'???'; });
+  roomRecordRef.child('stageDarkness').on('value', snap=>{ renderStageDarkness(typeof snap.val()==='number'?snap.val():100); });
+  roomRecordRef.child('screenMessage').on('value', snap=>{ renderScreenMessage(snap.val()||null); });
+  roomRecordRef.child('poll').on('value', snap=>{ renderPollBanner(snap.val()||null); });
+
+  // shared music playback — every client (including the host) syncs its <audio>
+  // element off this one record, so a track the host picks plays for everyone
+  roomMusicRef=roomRecordRef.child('music');
+  roomMusicRef.on('value', snap=>{
+    currentRoomMusic=snap.val()||null;
+    if(currentRoomMusic && isCurrentUserHost()){
+      const idx=getMusicPlaylist().findIndex(t=>t.id===currentRoomMusic.trackId);
+      if(idx!==-1) musicCurrentIndex=idx; // e.g. the host reconnected while a track was already playing
+      musicLoopPreference=!!currentRoomMusic.loop;
+    }
+    syncRoomMusicAudio(currentRoomMusic);
+    syncMusicPlayerUi();
+    if(isMusicModalOpen()) renderMusicList();
+  });
+
+  // live player presence for this room
+  playersLiveRef=roomsRef.child(code).child('players');
+  playersLiveRef.child(currentPlayerId).set({name:currentPlayerName(), email:getSession()||'', joinedAt:Date.now(), handRaised:false});
+  playersLiveRef.child(currentPlayerId).onDisconnect().remove();
+  playersLiveRef.on('value', snap=>{ lastPlayersSnapshot=snap.val()||{}; renderPlayersList(lastPlayersSnapshot); updateTaskbarOnlineCount(); refreshGmRosterIfOpen(); });
+
+  // live chat + roll feed for this room
+  chatLiveRef=roomsRef.child(code).child('chat');
+  chatCache={};
+  document.getElementById('chat-feed').innerHTML='';
+  chatLiveRef.limitToLast(200).on('child_added', snap=>{
+    chatCache[snap.key]=snap.val();
+    renderChatFeed();
+  });
+
+  // live character sheets for this room — shared with every player present
+  sheetsPanelMode='own'; sheetsViewingId=null; sheetsCache={};
+  sheetsRef=roomsRef.child(code).child('sheets');
+  sheetsRef.on('value', snap=>{
+    sheetsCache=snap.val()||{};
+    if(sheetsPanelMode==='view' && sheetsViewingId && !sheetsCache[sheetsViewingId]) sheetsShowOwn();
+    else renderSheetsPanel();
+    renderPlayersList(lastPlayersSnapshot);
+    populateStatScaleOptions();
+    updateDiceSummary();
+    refreshGmRosterIfOpen();
+  });
+
+  buildDiceGrid();
+  populateStatScaleOptions();
+  updateDiceSummary();
+  document.getElementById('roll-result-box').textContent='ЗДЕСЬ ПОКАЖЕТСЯ БРОСОК';
+  startTaskbarWidgets();
+}
+
+function leaveRoomLive(){
+  if(playersLiveRef && currentPlayerId){ playersLiveRef.child(currentPlayerId).remove(); playersLiveRef.off(); }
+  if(chatLiveRef){ chatLiveRef.off(); }
+  if(sheetsRef){ sheetsRef.off(); }
+  if(roomRecordRef){ roomRecordRef.child('ownerEmail').off(); roomRecordRef.child('host').off();
+    roomRecordRef.child('stageDarkness').off(); roomRecordRef.child('screenMessage').off(); roomRecordRef.child('poll').off(); }
+  if(roomMusicRef){ roomMusicRef.off(); }
+  playersLiveRef=null; chatLiveRef=null; sheetsRef=null; roomRecordRef=null; currentRoomCode=null; currentPlayerId=null;
+  currentRoomOwnerEmail=null; npcEditingId=null; screenMessageDismissedAt=null;
+  sheetsCache={}; sheetsPanelMode='own'; sheetsViewingId=null; lastPlayersSnapshot={};
+  renderStageDarkness(100); renderScreenMessage(null); renderPollBanner(null);
+  stopTaskbarWidgets();
+  // stop audio locally only — the room's "music" record is left alone so it keeps
+  // playing for whoever else is still in the room
+  roomMusicRef=null; currentRoomMusic=null; musicCurrentIndex=-1; musicLoopPreference=false;
+  syncRoomMusicAudio(null);
+}
+
+// ---------- players list ----------
+function svgIcon(name){
+  switch(name){
+    case 'play': return '<svg viewBox="0 0 24 24" class="icon-svg"><path d="M6 4.5v15l13-7.5-13-7.5z"/></svg>';
+    case 'pause': return '<svg viewBox="0 0 24 24" class="icon-svg"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+    case 'prev': return '<svg viewBox="0 0 24 24" class="icon-svg"><rect x="5" y="5" width="2.4" height="14"/><path d="M19 5L9 12l10 7V5z"/></svg>';
+    case 'next': return '<svg viewBox="0 0 24 24" class="icon-svg"><rect x="16.6" y="5" width="2.4" height="14"/><path d="M5 5l10 7-10 7V5z"/></svg>';
+    case 'loop': return '<svg viewBox="0 0 24 24" class="icon-svg icon-svg-stroke"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
+    case 'people': return '<svg viewBox="0 0 24 24" class="icon-svg icon-svg-stroke"><circle cx="9" cy="8" r="3"/><path d="M3.5 20c0-3.6 2.5-6.2 5.5-6.2s5.5 2.6 5.5 6.2"/><circle cx="17" cy="9.2" r="2.3"/><path d="M15.3 14c2.5.4 4.3 2.6 4.3 6"/></svg>';
+    case 'signal': return '<svg viewBox="0 0 24 24" class="icon-svg"><rect x="3" y="14" width="3.4" height="6" rx="0.6"/><rect x="9.3" y="9" width="3.4" height="11" rx="0.6"/><rect x="15.6" y="4" width="3.4" height="16" rx="0.6"/></svg>';
+    default: return '';
+  }
+}
+function handIconSvg(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+
+    '<path d="M7 11V4a1.5 1.5 0 0 1 3 0v6"/>'+
+    '<path d="M10 10.5V3a1.5 1.5 0 0 1 3 0v7.5"/>'+
+    '<path d="M13 11V4.5a1.5 1.5 0 0 1 3 0v7"/>'+
+    '<path d="M16 12V8a1.5 1.5 0 0 1 3 0v6a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-5.3-3.2L4.6 14a1.4 1.4 0 0 1 2.4-1.5l1.5 2"/>'+
+    '</svg>';
+}
+let lastPlayersData={};
+function renderPlayersList(players){
+  lastPlayersData=players||{};
+  const list=document.getElementById('players-list');
+  const keys=Object.keys(players);
+  if(!keys.length){ list.innerHTML='<div class="empty">Пока никого нет</div>'; return; }
+
+  // figure out which entry is the room's creator, so they can always be pinned to the top
+  const room=currentRoomCode ? currentRooms[currentRoomCode] : null;
+  const hostKey=(room && room.ownerEmail) ? sanitizeKey(room.ownerEmail) : null;
+  const isHost=(k,p)=> hostKey ? (k===hostKey) : !!(room && room.host && p.name===room.host);
+
+  // host first, then whoever raised their hand earliest, then everyone else by join order
+  const sorted=keys.slice().sort((ka,kb)=>{
+    const pa=players[ka], pb=players[kb];
+    const ha=isHost(ka,pa), hb=isHost(kb,pb);
+    if(ha!==hb) return ha?-1:1;
+    const ra=!!pa.handRaised, rb=!!pb.handRaised;
+    if(ra!==rb) return ra?-1:1;
+    if(ra && rb){
+      const ta=pa.handRaisedAt||0, tb=pb.handRaisedAt||0;
+      if(ta!==tb) return ta-tb;
+    }
+    return (pa.joinedAt||0)-(pb.joinedAt||0);
+  });
+
+  list.innerHTML=sorted.map(k=>{
+    const p=players[k];
+    const host=isHost(k,p);
+    const hostIcon=host ? '<span class="player-host-icon" title="Хост комнаты">♛</span>' : '';
+    const handIcon=p.handRaised ? '<span class="hand-raised-icon" title="Рука поднята">'+handIconSvg()+'</span>' : '';
+    const isMe=(k===currentPlayerId);
+    const actionBtn=isMe
+      ? '<button class="hand-toggle-btn'+(p.handRaised?' active':'')+'" title="'+(p.handRaised?'Опустить руку':'Поднять руку')+'" onclick="toggleHandRaise()">'+handIconSvg()+'</button>'
+      : '';
+    return '<div class="player-row'+(p.handRaised?' hand-raised':'')+'">'+
+      '<span class="px-font" style="display:flex;align-items:center;">'+hostIcon+handIcon+
+        '<span class="player-name-link" data-pid="'+escapeHtml(k)+'" onclick="sheetsShowView(this.dataset.pid)">'+escapeHtml(p.name||'???')+'</span>'+
+      '</span>'+
+      actionBtn+
+    '</div>';
+  }).join('');
+}
+function toggleHandRaise(){
+  if(!playersLiveRef || !currentPlayerId) return;
+  const mine=lastPlayersData[currentPlayerId]||{};
+  const next=!mine.handRaised;
+  playersLiveRef.child(currentPlayerId).update({handRaised:next, handRaisedAt: next?Date.now():null});
+}
+
+// ---------- chat + rolls ----------
+function setChatFilter(f){
+  chatFilter=f;
+  document.querySelectorAll('.chat-tab').forEach(btn=>btn.classList.toggle('active', btn.getAttribute('data-filter')===f));
+  renderChatFeed();
+}
+function renderChatFeed(){
+  const feed=document.getElementById('chat-feed');
+  if(!feed) return;
+  const entries=Object.keys(chatCache).map(k=>Object.assign({key:k}, chatCache[k]))
+    .sort((a,b)=>(a.ts||0)-(b.ts||0))
+    .filter(m=>chatFilter==='all' || m.type===chatFilter);
+  if(!entries.length){ feed.innerHTML='<div class="chat-line system">Лента пуста — бросьте куб или напишите в чат</div>'; return; }
+  const nearBottom = feed.scrollTop+feed.clientHeight >= feed.scrollHeight-40;
+  feed.innerHTML=entries.map(m=>{
+    if(m.type==='roll') return '<div class="chat-line roll">'+escapeHtml(m.name)+' бросил(а) '+escapeHtml(m.text)+'</div>';
+    return '<div class="chat-line"><span class="chat-name">'+escapeHtml(m.name)+':</span> '+escapeHtml(m.text)+'</div>';
+  }).join('');
+  if(nearBottom) feed.scrollTop=feed.scrollHeight;
+}
+function pushChatMessage(type,text){
+  const entry={type:type, name:currentPlayerName(), text:text, ts:Date.now()};
+  if(chatLiveRef){
+    chatLiveRef.push(entry);
+  } else {
+    chatCache['local-'+Date.now()]=entry; // offline fallback so the feed still shows something locally
+    renderChatFeed();
+  }
+}
+function sendChatMessage(){
+  const input=document.getElementById('chat-input');
+  const text=input.value.trim();
+  if(!text) return;
+  pushChatMessage('chat',text);
+  input.value='';
+}
+
+// ---------- dice ----------
+// sides now matches each die's corner count logically (D3=triangle, D4=square, D5=pentagon, ...)
+const DICE_TYPES=[
+  {id:'d3',  max:3,   label:'D3',  sides:3},
+  {id:'d4',  max:4,   label:'D4',  sides:4},
+  {id:'d5',  max:5,   label:'D5',  sides:5},
+  {id:'d6',  max:6,   label:'D6',  sides:6},
+  {id:'d12', max:12,  label:'D12', sides:12},
+  {id:'d20', max:20,  label:'D20', sides:20},
+  {id:'d100',max:100, label:'D100',sides:0},
+  {id:'dinf',max:null,label:'D∞',  sides:-1}
+];
+let selectedDie='d20';
+const ROLL_ANIM_MS=2000; // ~2 seconds, as requested
+
+function polyPoints(sides, cx, cy, r){
+  cx=cx??12; cy=cy??13; r=r??9;
+  const pts=[];
+  for(let i=0;i<sides;i++){
+    const angle=(Math.PI*2*i/sides)-Math.PI/2;
+    pts.push((cx+r*Math.cos(angle)).toFixed(2)+','+(cy+r*Math.sin(angle)).toFixed(2));
+  }
+  return pts.join(' ');
+}
+function dieShapeSvg(d, big){
+  const r = big ? 38 : 9, c = big ? 50 : (d.sides===0?13:12);
+  const vb = big ? '0 0 100 100' : '0 0 24 24';
+  const sw = big ? 4 : 1.4;
+  let inner;
+  if(d.sides===0) inner='<circle cx="'+c+'" cy="'+c+'" r="'+r+'" fill="none" stroke="currentColor" stroke-width="'+sw+'"/>';
+  else if(d.sides===-1) inner='<text x="'+c+'" y="'+(big?65:17)+'" font-size="'+(big?48:14)+'" text-anchor="middle" fill="currentColor">∞</text>';
+  else inner='<polygon points="'+polyPoints(d.sides,c,c,r)+'" fill="none" stroke="currentColor" stroke-width="'+sw+'"/>';
+  return '<svg viewBox="'+vb+'">'+inner+'</svg>';
+}
+function dieIconHtml(d){ return dieShapeSvg(d,false); }
+function buildDiceGrid(){
+  const grid=document.getElementById('dice-grid');
+  if(!grid) return;
+  grid.innerHTML=DICE_TYPES.map(d=>
+    '<button class="die-btn'+(selectedDie===d.id?' active':'')+'" onclick="selectDie(\''+d.id+'\')">'+
+    '<span class="die-icon">'+dieIconHtml(d)+'</span><span class="die-label px-font">'+d.label+'</span></button>'
+  ).join('');
+}
+function selectDie(id){
+  selectedDie=id; // D∞ just gets picked like any other die — no popup, it randomizes its own range when rolled
+  buildDiceGrid();
+  updateDiceSummary();
+}
+function currentDieMax(){
+  const d=DICE_TYPES.find(x=>x.id===selectedDie);
+  return d?d.max:20;
+}
+function populateStatScaleOptions(){
+  const sel=document.getElementById('dice-scale');
+  if(!sel) return;
+  const prev=sel.value;
+  const sheet=sheetsCache[currentPlayerId];
+  const stats=(sheet && Array.isArray(sheet.stats)) ? sheet.stats : [];
+  sel.innerHTML='<option value="">Без скейла</option>'+
+    stats.map(s=>'<option value="'+escapeHtml(s.name)+'">'+escapeHtml(s.name)+' ('+s.value+')</option>').join('');
+  // keep the previous pick selected if that stat still exists, otherwise fall back to "no scale"
+  if(prev && stats.some(s=>s.name===prev)) sel.value=prev; else sel.value='';
+}
+function selectedStatBonus(){
+  const sel=document.getElementById('dice-scale');
+  const name=sel?sel.value:'';
+  if(!name) return {name:'', value:0};
+  const sheet=sheetsCache[currentPlayerId];
+  const stat=sheet && Array.isArray(sheet.stats) ? sheet.stats.find(s=>s.name===name) : null;
+  return stat ? {name:stat.name, value:Number(stat.value)||0} : {name:'', value:0};
+}
+function updateDiceSummary(){
+  const countInput=document.getElementById('dice-count');
+  const count=Math.max(1,Math.min(10, parseInt(countInput.value,10)||1));
+  countInput.value=count;
+  const spellLevel=document.getElementById('dice-spellmode')?document.getElementById('dice-spellmode').value:'off';
+  if(spellLevel!=='off'){
+    document.getElementById('dice-summary').textContent='Сила заклинания (ур. '+spellLevel+') | способность: выкл';
+    return;
+  }
+  const label = selectedDie==='dinf' ? 'd∞' : ('d'+currentDieMax());
+  const bonus=selectedStatBonus();
+  const abilityText = bonus.name ? (bonus.name+' ('+(bonus.value>=0?'+':'')+bonus.value+')') : 'выкл';
+  document.getElementById('dice-summary').textContent=count+label+' | способность: '+abilityText;
+}
+
+let rollInProgress=false;
+function rollDice(){
+  if(rollInProgress) return; // ignore spam-clicks mid-animation
+  const count=Math.max(1,Math.min(10, parseInt(document.getElementById('dice-count').value,10)||1));
+  const die=DICE_TYPES.find(x=>x.id===selectedDie);
+  const spellLevel=document.getElementById('dice-spellmode')?document.getElementById('dice-spellmode').value:'off';
+  const spellOn=spellLevel!=='off';
+  // auto spell mode replaces the normal die entirely: roll a power from 1 up to the chosen level (1-3)
+  // D∞ picks its own random range each roll — genuinely unpredictable, no prompt needed
+  const max = spellOn ? parseInt(spellLevel,10)
+    : (selectedDie==='dinf' ? (2+Math.floor(Math.random()*999)) : currentDieMax());
+  if(!max || max<1) return;
+  const bonus = spellOn ? {name:'',value:0} : selectedStatBonus();
+
+  rollInProgress=true;
+  const box=document.getElementById('roll-result-box');
+  const btn=document.querySelector('.roll-btn');
+  const panel=document.querySelector('.dice-panel');
+  const activeDieBtn=document.querySelector('.die-btn.active');
+  box.classList.remove('roll-blink','impact','strobe-white','strobe-red');
+  box.classList.add('rolling');
+  box.innerHTML='<div class="roll-shape-anim">'+dieShapeSvg(die,true)+'</div><div class="roll-shape-number px-font" id="roll-cycle-num"></div>';
+  if(btn) btn.disabled=true;
+  if(activeDieBtn){ activeDieBtn.classList.remove('rolling'); void activeDieBtn.offsetWidth; activeDieBtn.classList.add('rolling'); }
+
+  // erratic number flicker underneath the spinning shape
+  const numEl=document.getElementById('roll-cycle-num');
+  const tickTimer=setInterval(()=>{
+    const fake=[]; for(let i=0;i<count;i++) fake.push(1+Math.floor(Math.random()*max));
+    if(numEl) numEl.textContent = fake.length>1 ? fake.join('+') : String(fake[0]);
+  },55);
+
+  // occasional white/red strobe flashes — chaotic, but sparing
+  const strobeTimer=setInterval(()=>{
+    box.classList.remove('strobe-white','strobe-red');
+    if(Math.random()<0.22){
+      box.classList.add(Math.random()<0.5?'strobe-white':'strobe-red');
+      setTimeout(()=>box.classList.remove('strobe-white','strobe-red'),25+Math.random()*25);
+    }
+  },130);
+
+  setTimeout(()=>{
+    clearInterval(tickTimer);
+    clearInterval(strobeTimer);
+    box.classList.remove('strobe-white','strobe-red');
+    finishRoll(count,max,box,btn,die,panel,bonus,spellOn?spellLevel:null);
+  }, ROLL_ANIM_MS);
+}
+function finishRoll(count,max,box,btn,die,panel,bonus,spellLevel){
+  const rolls=[];
+  for(let i=0;i<count;i++) rolls.push(1+Math.floor(Math.random()*max));
+  const rawTotal=rolls.reduce((a,b)=>a+b,0);
+  const hasBonus = bonus && bonus.value!==0;
+  const total = rawTotal + (hasBonus?bonus.value:0);
+
+  box.classList.remove('rolling');
+  let bigNumber, detailText;
+  if(spellLevel){
+    bigNumber=rolls[0];
+    detailText='сила заклинания · ур. '+spellLevel;
+  } else {
+    bigNumber=total;
+    const rollsExpr = rolls.length>1 ? rolls.join(' + ') : String(rolls[0]);
+    const leftSide = hasBonus
+      ? rollsExpr+' '+(bonus.value>=0?'+':'')+bonus.value+' ('+bonus.name+')'
+      : rollsExpr;
+    // always show the breakdown, even for a single plain die (e.g. "14 = 14"),
+    // so the result box never looks empty underneath the shape
+    detailText=leftSide+' = <b>'+total+'</b>';
+  }
+  box.innerHTML='<div class="roll-shape-final">'+dieShapeSvg(die,true)+
+    '<span class="roll-final-number px-font">'+bigNumber+'</span></div>'+
+    '<div class="roll-final-detail px-font">'+detailText+'</div>';
+
+  // hard impact punch the instant it lands
+  box.classList.remove('impact'); void box.offsetWidth;
+  box.classList.add('impact');
+
+  const hitExtreme = rolls.some(v=>v===1||v===max);
+  box.classList.remove('roll-blink'); void box.offsetWidth;
+  if(hitExtreme){
+    box.classList.add('roll-blink');
+    if(panel){ panel.classList.remove('crit-shake'); void panel.offsetWidth; panel.classList.add('crit-shake'); }
+  }
+  if(btn) btn.disabled=false;
+  rollInProgress=false;
+
+  let rollText;
+  if(spellLevel){
+    rollText='Сила заклинания (ур. '+spellLevel+'): '+rolls[0];
+  } else {
+    const dieLabel='d'+(selectedDie==='dinf'?max:die.max);
+    const base = rolls.length>1 ? (count+dieLabel+': ['+rolls.join(', ')+']') : (dieLabel+': '+rolls[0]);
+    rollText = hasBonus ? (base+' '+(bonus.value>=0?'+':'')+bonus.value+' ('+bonus.name+') = '+total) : base+(rolls.length>1?(' = '+rawTotal):'');
+  }
+  pushChatMessage('roll', rollText);
+}
+
+// ---------- modal ----------
+function openModal(type){
+  const overlay=document.getElementById('modal-overlay');
+  const title=document.getElementById('modal-title');
+  const body=document.getElementById('modal-body');
+  document.getElementById('modal-box').classList.remove('modal-wide');
+  if(type==='mail'){
+    title.textContent='■ ПОЧТА';
+    body.innerHTML='<div class="mail-list" id="mail-list"></div>';
+    renderMailList();
+  } else if(type==='files'){
+    title.textContent='■ ФАЙЛЫ';
+    body.innerHTML=
+      '<div class="file-drop px-font" id="file-drop" onclick="document.getElementById(\'json-file-input\').click()">'+
+      '⬆ ПЕРЕТАЩИТЕ JSON СЮДА ИЛИ НАЖМИТЕ ДЛЯ ВЫБОРА'+
+      '<input type="file" id="json-file-input" accept=".json,application/json" multiple style="display:none" onchange="handleJsonUpload(this.files)">'+
+      '</div>'+
+      '<div class="msg" id="files-msg"></div>'+
+      '<div id="files-list"></div>';
+    setupFileDrop();
+    renderFilesList();
+  } else if(type==='credits'){
+    title.textContent='■ АВТОРЫ';
+    body.innerHTML=
+      '<div class="credits-body">'+
+      '<p>Терминал <b>VNG²</b> разработан и оформлен <b>Ani</b>.</p>'+
+      '<p>Дизайн интерфейса, вёрстка и программная часть выполнены вручную специально для сообщества настольных ролевых игр.</p>'+
+      '<p class="menu-desc">Версия терминала: 2.0</p>'+
+      '</div>';
+  } else if(type==='calculator'){
+    title.textContent='■ КАЛЬКУЛЯТОР';
+    body.innerHTML=calculatorHtml();
+  } else if(type==='whiteboard'){
+    title.textContent='■ ДОСКА';
+    document.getElementById('modal-box').classList.add('modal-wide');
+    body.innerHTML=whiteboardHtml();
+  } else if(type==='gmpanel'){
+    title.textContent='■ ПАНЕЛЬ ГМ';
+    document.getElementById('modal-box').classList.add('modal-wide');
+    body.innerHTML=gmPanelHtml();
+  } else if(type==='music'){
+    title.textContent='■ МУЗЫКА';
+    body.innerHTML=musicPanelHtml();
+  }
+  overlay.classList.remove('hidden');
+  openWindowAnim(document.getElementById('modal-box'));
+  if(type==='calculator') initCalculator();
+  if(type==='whiteboard') requestAnimationFrame(initWhiteboard);
+  if(type==='music') initMusicModal();
+}
+function openGmPanel(){
+  if(!isCurrentUserHost()){ showToast('Доступно только хосту комнаты'); return; }
+  openModal('gmpanel');
+}
+function openMusicPanel(){
+  if(!isCurrentUserHost()){ showToast('Доступно только хосту комнаты'); return; }
+  openModal('music');
+}
+function closeModal(){
+  const box=document.getElementById('modal-box');
+  closeWindowAnim(box,()=>{
+    document.getElementById('modal-overlay').classList.add('hidden');
+    box.classList.remove('hidden'); // the overlay (not the box itself) controls visibility between opens
+    box.classList.remove('modal-wide');
+    npcDraft=null;
+  });
+}
+document.getElementById('modal-overlay').addEventListener('click',e=>{
+  if(e.target.id==='modal-overlay') closeModal();
+});
+
+// ---------- character sheets (live, synced via Firebase — one per player, shared with the whole room) ----------
+const NPC_DEFAULT_STATS=['ХП','Сила','Ловкость','Харизма','Интеллект','Удача'];
+
+// icons for the default stats (heart / sword / figure / smiley / scroll / clover),
+// matched by current stat name so renaming a card just drops its icon
+const NPC_STAT_ICONS={
+  'ХП':'<svg viewBox="0 0 20 18"><path d="M10 17 C2 11 1 5 5 3 C8 1.5 10 4 10 6 C10 4 12 1.5 15 3 C19 5 18 11 10 17 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+  'Сила':'<svg viewBox="0 0 20 22"><path d="M10 1 L11.3 2.3 L11.3 13 L8.7 13 L8.7 2.3 Z" fill="currentColor"/><line x1="5" y1="13.5" x2="15" y2="13.5" stroke="currentColor" stroke-width="1.6"/><line x1="10" y1="14" x2="10" y2="19" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="20.5" r="1.3" fill="currentColor"/></svg>',
+  'Ловкость':'<svg viewBox="0 0 20 20"><circle cx="10" cy="4" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 7 L10 14 M5 10 L10 8 L15 10 M6 19 L10 14 L14 19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  'Харизма':'<svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="7" cy="8.5" r="1" fill="currentColor"/><circle cx="13" cy="8.5" r="1" fill="currentColor"/><path d="M6 12.5 Q10 16 14 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  'Интеллект':'<svg viewBox="0 0 20 16"><path d="M4 2 C2 2 2 5 4 5 L16 5 C18 5 18 2 16 2 Z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M4 14 C2 14 2 11 4 11 L16 11 C18 11 18 14 16 14 Z" fill="none" stroke="currentColor" stroke-width="1.3"/><line x1="4" y1="5" x2="4" y2="11" stroke="currentColor" stroke-width="1.3"/><line x1="16" y1="5" x2="16" y2="11" stroke="currentColor" stroke-width="1.3"/><line x1="7" y1="8" x2="13" y2="8" stroke="currentColor" stroke-width="1"/></svg>',
+  'Удача':'<svg viewBox="0 0 20 22"><circle cx="7" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="13" cy="7" r="4" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="7" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="13" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="1.3"/><line x1="10" y1="13" x2="10" y2="21" stroke="currentColor" stroke-width="1.4"/></svg>'
+};
+
+// ============================================================
+// SHEET PRESETS ("листики") — ported 1:1 from characterSheets.ts.
+// Picking one regenerates stats / counters / text fields from its template,
+// exactly like the source module's apply(base, presetId).
+// ============================================================
+function npcStatDef(name,value){ return {name:String(name), value:Number(value)||0}; }
+function npcCounterDef(name,current,max){ return {name:String(name), current:Number(current)||0, max:Number(max)||0}; }
+function npcTextDef(name,value){ return {name:String(name), value:value||''}; }
+const NPC_SHEET_SKILL_POINTS_COUNTER='Очки характеристик';
+function npcDefaultStats(bonus){
+  bonus=bonus||0;
+  return NPC_DEFAULT_STATS.map(n=>npcStatDef(n,bonus));
+}
+function npcDefaultTextFields(){
+  return ['Способности','Инвентарь','Описание'].map(n=>npcTextDef(n,''));
+}
+// shared "withBase" equivalent: builds the common stats/counters/textFields shape,
+// then each preset layers its own differences on top, same as the source module.
+function npcWithBase(opts){
+  opts=opts||{};
+  const hp=opts.hp||{current:0,max:0};
+  const stats=npcDefaultStats(opts.statBonus||0);
+  const hpIdx=stats.findIndex(s=>s.name==='ХП');
+  if(hpIdx>=0) stats[hpIdx]=npcStatDef('ХП', hp.max);
+  const counters=[npcCounterDef('ХП', hp.current, hp.max), npcCounterDef('Очки вдохновения', 0, 99)];
+  if(typeof opts.skillPoints==='number'){
+    counters.push(npcCounterDef(NPC_SHEET_SKILL_POINTS_COUNTER, Math.max(0,opts.skillPoints), 999));
+  }
+  let text=npcDefaultTextFields();
+  if(opts.textOverrides){
+    text=text.map(f=> (opts.textOverrides[f.name]!==undefined) ? npcTextDef(opts.textOverrides[f.name]||f.name, f.value) : f);
+  }
+  if(opts.textValues){
+    text=text.map(f=> (opts.textValues[f.name]!==undefined) ? npcTextDef(f.name, opts.textValues[f.name]) : f);
+  }
+  return {
+    classStatus: opts.classStatus||'',
+    skillPoints: (typeof opts.skillPoints==='number') ? opts.skillPoints : null,
+    stats: stats.concat(opts.extraStats||[]),
+    counters: counters.concat(opts.extraCounters||[]),
+    textFields: text.concat(opts.extraText||[])
+  };
+}
+
+const NPC_SHEET_PRESETS=[
+  { id:'old-friend', label:'ЛИСТ СТАРОГО ДРУГА', points:'спецправила', pointsValue:null,
+    notes:'Характеристики строго (-1, 0, 1). 7 уровней заклинаний, из которых открываются только 4.',
+    build(){
+      const base=npcWithBase({classStatus:'ЛИСТ СТАРОГО ДРУГА', skillPoints:null,
+        extraText:[npcTextDef('Правило листика','Характеристики МЕХАНИКА, ПЛОТЬ, ДУХОВНОСТЬ могут быть только -1, 0 или 1.')]});
+      base.textFields=base.textFields.filter(f=>f.name!=='Способности');
+      base.stats=[npcStatDef('МЕХАНИКА',0),npcStatDef('ПЛОТЬ',0),npcStatDef('ДУХОВНОСТЬ',0)];
+      const spells=[]; for(let i=1;i<=7;i++) spells.push({level:i,text:'',unlocked:false});
+      base.spells=spells; base.spellsChoiceConfirmed=false;
+      return base;
+    } },
+  { id:'classic', label:'Классический листик', points:'27 очков', pointsValue:27,
+    notes:'База: 27 очков характеристик, 6 базовых характеристик, 7 уровней заклинаний, поля Инвентарь и Описание.',
+    build(){ return npcWithBase({classStatus:'Классический листик', skillPoints:27}); } },
+  { id:'characteristic-sheet', label:'Характеристический лист', points:'27 очков', pointsValue:27,
+    notes:'5 активных характеристик и 2 запасных. За действие можно поменять одну запасную с активной.',
+    build(){
+      const base=npcWithBase({classStatus:'Характеристический лист', skillPoints:27,
+        extraText:[npcTextDef('Правило листика','У вас 5 активных характеристик и 2 запасных. По кнопке можно поменять местами запасную и активную.'), npcTextDef('Очки на характеристики','27')]});
+      base.stats=[1,2,3,4,5].map(n=>npcStatDef('Характеристика '+n,0)).concat([1,2].map(n=>npcStatDef('Запас '+n,0)));
+      return base;
+    } },
+  { id:'friendship', label:'Лист Дружбы', points:'27 очков', pointsValue:27, notes:'Нет удачи.',
+    build(){ const base=npcWithBase({classStatus:'Лист Дружбы', skillPoints:27}); base.stats=base.stats.filter(s=>s.name!=='Удача'); return base; } },
+  { id:'interleaf', label:'Междулист', points:'36 очков', pointsValue:36,
+    notes:'Добавлены промежуточные уровни заклинаний с "+". Плюсовая версия срабатывает при остатке деления 1.',
+    build(){ return npcWithBase({classStatus:'Междулист', skillPoints:36,
+      textValues:{'Способности':'Уровень 1:\n\nУровень 1+:\n\nУровень 2:\n\nУровень 2+:\n\nУровень 3:\n\nУровень 3+:\n\nУровень 4:\n\nУровень 4+:\n\nУровень 5:\n\nУровень 5+:\n\nУровень 6:\n\nУровень 6+:\n\nУровень 7:\n'},
+      extraText:[npcTextDef('Правило листика','Плюсовые уровни (например 2+) доступны между основными и выпадают, когда остаток деления броска на уровень равен 1.'), npcTextDef('Очки на характеристики','36')]}); } },
+  { id:'core-sheet', label:'Ядролист', points:'спецправила', pointsValue:null,
+    notes:'Позволяет операции с Ядром; новая характеристика дает базовые алгебраические операции над числами ценой хода.',
+    build(){ return npcWithBase({classStatus:'Ядролист', skillPoints:27,
+      extraStats:[npcStatDef('МАНИПУЛЯЦИЯ ЯДРОМ',0)], extraCounters:[npcCounterDef('Подсказки',0,0)],
+      extraText:[npcTextDef('Правило листика','Владелец может производить базовые алгебраические операции над любыми игровыми числами ценой хода.'),
+        npcTextDef('Операции','Сложение, вычитание, умножение, деление'), npcTextDef('Ограничение','Каждая операция тратит ХОД')]}); } },
+  { id:'condemned', label:'Лист Приговоренного', points:'7 очков', pointsValue:7,
+    notes:'Только 4 характеристики: Сила, Здоровье, Ловкость, Любовь. Уровни заклинаний: 1-3, 6 и ∞.',
+    build(){
+      const base=npcWithBase({classStatus:'Лист Приговоренного', skillPoints:7,
+        textValues:{'Способности':'Уровень 1:\n\nУровень 2:\n\nУровень 3:\n\nУровень 6:\n\nУровень ∞:\n'}});
+      base.stats=[npcStatDef('СИЛА',0),npcStatDef('ЗДОРОВЬЕ',0),npcStatDef('ЛОВКОСТЬ',0),npcStatDef('ЛЮБОВЬ',0)];
+      return base;
+    } },
+  { id:'npc-vessel-deltarune', label:'Лист Сосуда', points:'50 очков', pointsValue:50,
+    notes:'50 очков, инвентарь ограничен 20 символами, 5 непронумерованных уровней заклинаний, характеристики с особыми суффиксами.',
+    build(){
+      const base=npcWithBase({classStatus:'Лист Сосуда', skillPoints:50,
+        textValues:{'Способности':'Способность:\n\nСпособность:\n\nСпособность:\n\nСпособность:\n\nСпособность:\n'},
+        extraText:[npcTextDef('Правило листика','Персонаж — НПС-сосуд. Игрок — Ядро/Душа, управляющая телом.'),
+          npcTextDef('Заклинания','5 непронумерованных уровней'), npcTextDef('Риск бунта','Персонаж может взбунтоваться против Ядра'),
+          npcTextDef('Рекомендация','ООООЧЕНЬ РЕКОМЕНДУЕТСЯ ИСТОРИЯ'), npcTextDef('Очки на характеристики','50')]});
+      base.stats=[npcStatDef('Здоровье~',0),npcStatDef('Сила=',0),npcStatDef('Ловкость=',0),npcStatDef('Харизма~',0),npcStatDef('Покорность',0)];
+      return base;
+    } },
+  { id:'wanderer', label:'Лист Бродяги', points:'29 очков', pointsValue:29,
+    notes:'5 уровней, 29 очков. Вместо d20 используется связка d12 + d5. Совпадение (кроме двух единиц) — ДЖЕКПОТ = двум d20.',
+    build(){ return npcWithBase({classStatus:'Лист Бродяги', skillPoints:29,
+      textValues:{'Способности':'Уровень 1:\n\nУровень 2:\n\nУровень 3:\n\nУровень 4:\n\nУровень 5:\n'},
+      extraText:[npcTextDef('Правило листика','Вместо d20 используется пара бросков d12 и d5 одновременно. Если значения совпали (кроме 1 и 1), это ДЖЕКПОТ и он приравнивается к двум 20.'),
+        npcTextDef('Балансировка','Малые значения d5 компенсируются преимуществом в соревновательных бросках.'), npcTextDef('Очки на характеристики','29')]}); } },
+  { id:'literature', label:'Листик Литературы (гуманитарный)', points:'спецправила', pointsValue:null,
+    notes:'Позволяет сохранять и выпускать литературные приемы, с которыми взаимодействует носитель.',
+    build(){ return npcWithBase({classStatus:'Листик Литературы',
+      extraText:[npcTextDef('Правило листика','Носитель может сохранять и выпускать Литературные Приемы, с которыми повзаимодействовал.'),
+        npcTextDef('Хранилище приемов','Список сохраненных литературных приемов')]}); } },
+  { id:'crit-hit', label:'Лист Крит Удара', points:'36 очков', pointsValue:36,
+    notes:'Шанс крит-удара: вписывается число, вычитаемое из 20; нужно выбросить больше для прибавки крит-урона.',
+    build(){ return npcWithBase({classStatus:'Лист Крит Удара', skillPoints:36,
+      extraStats:[npcStatDef('ШАНС КРИТ УДАРА',0)],
+      extraText:[npcTextDef('Правило листика','Порог крита = 20 - Шанс крит удара. Если бросок выше порога — к успеху добавляется Крит урон.'), npcTextDef('Очки на характеристики','36')]}); } },
+  { id:'combo-listik', label:'Комбо Листкик', points:'27 очков', pointsValue:27,
+    notes:'Если число делится сразу на несколько уровней заклинаний за действие, можно использовать каждый.',
+    build(){ return npcWithBase({classStatus:'Комбо Листкик', skillPoints:27,
+      extraText:[npcTextDef('Правило листика','Если выпавшее число делится сразу на несколько уровней заклинаний, в одно действие можно задействовать каждый уровень.'), npcTextDef('Очки на характеристики','27')]}); } },
+  { id:'alt-kaina', label:'Листок Альт Кайна', points:'29 очков', pointsValue:29,
+    notes:'Все полученные артефакты распадаются на составляющие; из них можно собирать новые предметы.',
+    build(){ return npcWithBase({classStatus:'Листок Альт Кайна', skillPoints:29,
+      textOverrides:{'Инвентарь':'Мой мешочек'},
+      extraText:[npcTextDef('Правило листика','Артефакты распадаются на части; можно собирать новые предметы.'), npcTextDef('Очки на характеристики','29')]}); } },
+  { id:'molchun', label:'Листок Молчуна', points:'25 очков', pointsValue:25,
+    notes:'Новая характеристика ЭНЕРГИЯ: каждое слово в чате тратит 1 энергию, восстановление через 15 секунд.',
+    build(){ return npcWithBase({classStatus:'Листок Молчуна', skillPoints:25,
+      extraStats:[npcStatDef('ЭНЕРГИЯ',0)], extraCounters:[npcCounterDef('Энергия',0,0)],
+      extraText:[npcTextDef('Правило листика','Каждое слово в чате снимает 1 Энергию. Энергия восстанавливается через 15 секунд.'),
+        npcTextDef('Пояснение','Энергия — и характеристика, и счётчик листа.'), npcTextDef('Очки на характеристики','25')]}); } },
+  { id:'daun', label:'Листок Дауна', points:'очки по договоренности', pointsValue:null,
+    notes:'Ээээ... я хз че это. Точные очки определяет ГМ.',
+    build(){
+      const base=npcWithBase({classStatus:'Листок Дауна',
+        extraText:[npcTextDef('Правило листика','Ээээ... я хз че это. Детали и очки задает ГМ.'), npcTextDef('Очки на характеристики','По договоренности с ГМ')]});
+      const words=['СКИБИДОН','БИБИКА','ШМЯК','ПУПСЕЛЬ','БУЛЬК','КАРАКУЛЯ','ЧЕБУПЕЛЬ','ДРЫНЬ','КУКАРЯ','БАРАБУЛЬКА','ТРЯМ','ФЫРК'];
+      const shuf=words.slice();
+      for(let i=shuf.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=shuf[i]; shuf[i]=shuf[j]; shuf[j]=t; }
+      base.stats=base.stats.map((s,idx)=>({name:shuf[idx%shuf.length], value:s.value}));
+      return base;
+    } },
+  { id:'garry', label:'Листик Гарри Потера', points:'29 очков', pointsValue:29,
+    notes:'Добавляет характеристики МАГИЯ и ЗЕЛЬЕВАРЕНИЕ.',
+    build(){ return npcWithBase({classStatus:'Листик Гарри Потера', skillPoints:29,
+      extraStats:[npcStatDef('МАГИЯ',0),npcStatDef('ЗЕЛЬЕВАРЕНИЕ',0)],
+      extraText:[npcTextDef('Правило листика','Магия работает и на литературные приемы, Зельеварение — и на крафт.'), npcTextDef('Очки на характеристики','29')]}); } },
+  { id:'engineer', label:'Листок Инженера', points:'27 очков', pointsValue:27, notes:'Инвентарь заменен на КПК.',
+    build(){ return npcWithBase({classStatus:'Листок Инженера', skillPoints:27,
+      textOverrides:{'Инвентарь':'КПК'}, extraText:[npcTextDef('Очки на характеристики','27')]}); } },
+  { id:'daredevil', label:'Лист Сорвиголовы', points:'23 очка', pointsValue:23, notes:'Уровни фиксированы как 1 (7) и 20; 1 ХП.',
+    build(){ return npcWithBase({hp:{current:1,max:1}, classStatus:'Лист Сорвиголовы', skillPoints:23,
+      extraStats:[npcStatDef('УРОВЕНЬ',20)],
+      textValues:{'Инвентарь':'Крестик','Способности':'Уровень 7-1:\n\nУровень 7-2:\n\nУровень 7-3:\n\nУровень 7-4:\n\nУровень 7-5:\n\nУровень 7-6:\n\nУровень 20:\n'},
+      extraText:[npcTextDef('Правило листика','Уровни листа: 1 (7) и 20. Выживание на 1 ХП.'), npcTextDef('Очки на характеристики','23')]}); } },
+  { id:'overcomer', label:'Лист Преодолителя', points:'25 очков', pointsValue:25,
+    notes:'Описание заменено на Кузницу вдохновения; ГМ может выдавать очки вдохновения.',
+    build(){ return npcWithBase({classStatus:'Лист Преодолителя', skillPoints:25,
+      textOverrides:{'Описание':'Кузница вдохновения'},
+      extraText:[npcTextDef('Правило листика','Вдохновение можно хранить и тратить на переброс.'), npcTextDef('Очки на характеристики','25')]}); } },
+  { id:'casual', label:'Листик Казуала', points:'28 очков', pointsValue:28,
+    notes:'Со старта все характеристики по 0 и 28 очков. Эффект порога всегда +10.',
+    build(){ return npcWithBase({classStatus:'Листик Казуала', skillPoints:28,
+      extraText:[npcTextDef('Правило листика','Все характеристики стартуют с 0. Эффект порога всегда даёт +10.'), npcTextDef('Очки на характеристики','28')]}); } },
+  { id:'researcher', label:'Листик Исследователя', points:'0 очков', pointsValue:0,
+    notes:'Нужные характеристики = ∞, опциональные = -∞. Нужность решает ГМ.',
+    build(){
+      const base=npcWithBase({classStatus:'Листик Исследователя', skillPoints:null,
+        extraText:[npcTextDef('Нужные характеристики','∞'), npcTextDef('Опциональные характеристики','-∞'), npcTextDef('Правило листика','Нужность характеристик определяет ГМ.')]});
+      // nothing is picked yet — every stat starts at -∞ until one is chosen as +∞
+      base.stats=base.stats.map(function(s){return {name:s.name, value:'-∞'};});
+      return base;
+    } },
+  { id:'pretty', label:'Красивый листик', points:'31 очко', pointsValue:31, notes:'Просто очень красивый. И еще 31 очко.',
+    build(){ return npcWithBase({classStatus:'Красивый листик', skillPoints:31,
+      extraText:[npcTextDef('Правило листика','Просто очень красивый.'), npcTextDef('Очки на характеристики','31')]}); } },
+  { id:'cursed-combo', label:'Проклятый Комбо Листик', points:'27 очков', pointsValue:27,
+    notes:'Скорость реакции усиливает числа; если отряд не перебил — прилетает всем.',
+    build(){
+      const base=npcWithBase({classStatus:'Проклятый Комбо Листик', skillPoints:27,
+        extraStats:[npcStatDef('СКОРОСТЬ РЕАКЦИИ',0)],
+        extraText:[npcTextDef('Правило листика','Чем быстрее реагируешь на заявку ГМа, тем выше числа. Если отряд не перебил — всем больно.'), npcTextDef('Очки на характеристики','27')]});
+      base.stats=base.stats.map(s=> s.name==='Удача' ? {name:'ВЕРА',value:s.value} : s);
+      return base;
+    } }
+];
+
+// ---- stat-effect / max-HP engine, ported 1:1 from characterSheets.ts ----
+function npcGetClassicEffect(statValue){
+  const value=Math.round(Number(statValue));
+  if(!Number.isFinite(value)||value<1) return null;
+  if(value===1) return 3;
+  if(value===2) return 1.5;
+  if(value===6) return 1.5;
+  if(value===8||value===9) return 4;
+  if(value===15) return 2;
+  if(value>=20) return -2*(value-19);
+  return 0;
+}
+function npcGetInterleafEffect(statValue){
+  const value=Math.round(Number(statValue));
+  if(!Number.isFinite(value)||value<1) return npcGetClassicEffect(statValue);
+  const overrides={1:3,2:2,3:1,5:3,6:5,7:2,8:1,9:0,10:2,11:1,13:1,15:-1,16:8,18:-2,19:1,20:0};
+  if(overrides[value]!==undefined) return overrides[value];
+  if(value>=21) return -2*(value-20);
+  return npcGetClassicEffect(value);
+}
+function npcGetAltKainaEffect(statValue){
+  const value=Math.round(Number(statValue));
+  if(!Number.isFinite(value)) return null;
+  if(value<15) return npcGetClassicEffect(value);
+  if(value<=16) return 0;
+  if(value===17) return -2;
+  if(value===18) return -4;
+  if(value===19) return -6;
+  if(value===20) return -17;
+  if(value===21) return 13;
+  if(value===22) return -8;
+  if(value===23) return -9;
+  return -9-(value-23)*2;
+}
+const NPC_CASUAL_DEFAULT_EFFECT=10;
+const NPC_CASUAL_OVERRIDES={14:9,15:11};
+function npcGetCasualEffect(statValue){
+  return NPC_CASUAL_OVERRIDES[statValue]!==undefined ? NPC_CASUAL_OVERRIDES[statValue] : NPC_CASUAL_DEFAULT_EFFECT;
+}
+function npcTable(entries){ const o={}; entries.forEach(function(e){ o[e[0]]=e[1]; }); return o; }
+const NPC_BASE_TABLE=npcTable([[1,3],[2,1.5],[6,1.5],[8,4],[9,4]]);
+const NPC_THRESHOLD_TABLES={
+  classic:npcTable([]), 'characteristic-sheet':npcTable([]), friendship:npcTable([]), interleaf:npcTable([]), 'old-friend':npcTable([]),
+  condemned:npcTable([[1,'-∞'],[2,'-∞'],[3,'-∞'],[4,'-∞'],[5,'-∞'],[6,'-∞'],[8,-1]]),
+  'alt-kaina':npcTable([]),
+  molchun:npcTable([[1,3],[2,1.5],[6,1.5],[8,4],[9,4],[17,-2],[18,-4],[19,-6],[20,-8]]),
+  garry:npcTable([[1,3],[2,2],[3,1],[5,3],[6,1],[7,2],[9,2],[12,1],[13,3],[14,-1],[15,-2],[16,-3]]),
+  engineer:npcTable([[1,3],[2,1.5],[6,1.5],[8,4],[9,4],[11,2],[17,-1],[18,-2],[19,-2],[77,'ошибка']]),
+  daredevil:npcTable([[1,3],[2,1.5],[6,1.5],[8,4],[9,4],[11,2],[17,-1],[18,-2],[19,-4],[20,-6],[21,-8]]),
+  overcomer:npcTable([[1,3],[2,1.5],[6,1.5],[8,4],[9,4],[11,2],[17,11],[18,3],[19,9]]),
+  casual:npcTable([]),
+  pretty:npcTable([[1,3],[2,1.5],[6,1.5],[8,4],[9,4],[17,-2],[18,-4],[19,-6],[20,-8]]),
+  'cursed-combo':npcTable([[1,3],[2,1.5],[6,1.5],[8,4],[9,4],[17,-2],[18,-4],[19,-6],[20,-8]]),
+  'crit-hit':npcTable([[1,3],[2,1.5],[6,1.5],[8,4],[9,4],[17,-2],[18,-4],[19,-6],[20,-8],[21,-10],[22,-12],[23,-14],[24,-16],[25,-18],[26,-20],[27,-22]]),
+  'combo-listik':npcTable([[1,3],[2,1.5],[6,1.5],[8,4],[9,4],[17,-2],[18,-4],[19,-6],[20,-8],[21,-10],[22,-12],[23,-14],[24,-16],[25,-18],[26,-20],[27,-22]]),
+  wanderer:npcTable([[1,3],[2,1.5],[6,1.5],[8,4],[9,4],[17,-1],[18,-2],[19,-4]]),
+  'core-sheet':npcTable([[1,3],[2,1.5],[6,1.5],[8,4],[9,4],[17,-8],[18,-10],[19,-21],[20,-8]]),
+  literature:npcTable([[1,3],[2,1.5],[6,1.5],[8,4],[9,4],[17,-2],[18,-3],[19,-4],[20,-5],[21,-6],[22,-7],[23,-8],[24,-9],[25,-10],[26,-11]])
+};
+function npcGetStatEffectForPreset(presetId,statValue){
+  if(!presetId) return npcGetClassicEffect(statValue);
+  if(presetId==='classic') return npcGetClassicEffect(statValue);
+  if(presetId==='interleaf') return npcGetInterleafEffect(statValue);
+  if(presetId==='alt-kaina') return npcGetAltKainaEffect(statValue);
+  if(presetId==='casual') return npcGetCasualEffect(statValue);
+  const byPreset=NPC_THRESHOLD_TABLES[presetId]||NPC_BASE_TABLE;
+  return byPreset[statValue]!==undefined ? byPreset[statValue] : npcGetClassicEffect(statValue);
+}
+function npcToNumericEffect(effect){ return typeof effect==='number' && isFinite(effect) ? effect : 0; }
+function npcComputeMaxHpBySpentPoints(spentPoints,presetId,baseHp){
+  baseHp=(typeof baseHp==='number')?baseHp:10;
+  const spent=Math.max(0,Math.round(spentPoints||0));
+  const threshold=npcToNumericEffect(npcGetStatEffectForPreset(presetId,spent));
+  return Math.max(0,Math.round(baseHp+spent+threshold));
+}
+function npcSpentPointsFromStats(stats){
+  return (stats||[]).filter(function(s){return s.name!=='ХП';}).reduce(function(sum,s){return sum+(Number(s.value)||0);},0);
+}
+// the point BUDGET pool is shared across every characteristic, HP included —
+// spend it all on HP and there's nothing left to raise anything else with
+function npcSpentPointsAll(stats){
+  return (stats||[]).reduce(function(sum,s){return sum+(Number(s.value)||0);},0);
+}
+
+// ---- apply a preset to a draft (mutates in place), and legacy-sheet migration ----
+function npcApplyPresetToDraft(draft,presetId){
+  const preset=NPC_SHEET_PRESETS.find(function(p){return p.id===presetId;})||NPC_SHEET_PRESETS.find(function(p){return p.id==='classic';});
+  const built=preset.build();
+  draft.sheetPresetId=preset.id;
+  draft.classStatus=built.classStatus;
+  draft.skillPoints=(typeof built.skillPoints==='number')?built.skillPoints:null;
+  draft.stats=built.stats;
+  draft.counters=built.counters;
+  draft.textFields=built.textFields;
+  if(built.spells){ draft.spells=built.spells; draft.spellsChoiceConfirmed=false; }
+  else { delete draft.spells; delete draft.spellsChoiceConfirmed; }
+  return draft;
+}
+function npcLegacyTextFields(d){
+  const out=[];
+  if(d.lv1) out.push(npcTextDef('Уровень 1', d.lv1));
+  if(d.lv2) out.push(npcTextDef('Уровень 2', d.lv2));
+  if(d.lv3) out.push(npcTextDef('Уровень 3', d.lv3));
+  if(d.desc) out.push(npcTextDef('Описание', d.desc));
+  return out;
+}
+// Brings an old-format saved sheet (pre-"listiki", just lv1/lv2/lv3/desc) up to the new shape.
+function npcNormalizeDraft(d){
+  if(!Array.isArray(d.textFields) || !d.textFields.length){
+    const legacy=npcLegacyTextFields(d);
+    d.textFields = legacy.length ? legacy : npcDefaultTextFields();
+  }
+  if(!Array.isArray(d.counters)){
+    d.counters=[npcCounterDef('ХП',0,0), npcCounterDef('Очки вдохновения',0,99)];
+  }
+  if(!Array.isArray(d.stats) || !d.stats.length){
+    d.stats=npcDefaultStats(0);
+  }
+  if(!d.sheetPresetId) d.sheetPresetId='classic';
+  if(d.classStatus==null || d.classStatus===''){
+    const p=NPC_SHEET_PRESETS.find(function(x){return x.id===d.sheetPresetId;});
+    d.classStatus = p ? p.label : '';
+  }
+  if(d.skillPoints===undefined) d.skillPoints=null;
+  delete d.lv1; delete d.lv2; delete d.lv3; delete d.desc;
+  return d;
+}
+// read-only helpers for the view screen — never mutate the shared live cache
+function npcViewTextFields(s){
+  if(Array.isArray(s.textFields) && s.textFields.length) return s.textFields;
+  return npcLegacyTextFields(s);
+}
+function npcViewCounters(s){ return Array.isArray(s.counters) ? s.counters : []; }
+
+let npcDraft=null; // the sheet currently being built/edited, inline in the sheets panel
+
+function blankNpcDraft(){
+  const d={ avatar:'', banner:'', name:'' };
+  npcApplyPresetToDraft(d, 'classic');
+  return d;
+}
+
+// ----- download a sheet as a .json file (same format jsonToNpcDraft() can read back in) -----
+function downloadSheetObject(sheet){
+  if(!sheet){ showToast('Нечего скачивать.'); return; }
+  const exportObj={
+    name:sheet.name||'',
+    sheetPresetId:sheet.sheetPresetId||'', classStatus:sheet.classStatus||'',
+    skillPoints:(typeof sheet.skillPoints==='number'?sheet.skillPoints:null),
+    stats:sheet.stats||[], counters:sheet.counters||[], textFields:sheet.textFields||[],
+    spells:sheet.spells, spellsChoiceConfirmed:sheet.spellsChoiceConfirmed,
+    avatar:sheet.avatar||'', banner:sheet.banner||'',
+    ownerName:sheet.ownerName||''
+  };
+  const safeName=(sheet.name||'character').trim().replace(/[^a-zA-Zа-яА-ЯёЁ0-9_-]+/g,'_').slice(0,60)||'character';
+  const blob=new Blob([JSON.stringify(exportObj,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=safeName+'.json'; document.body.appendChild(a); a.click();
+  a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  showToast('Лист сохранён в файл '+safeName+'.json');
+}
+function downloadNpcSheetById(ownerId){
+  downloadSheetObject(sheetsCache[ownerId]);
+}
+
+// ----- panel state machine: 'own' (home) | 'edit' | 'view' (someone else's) | 'import' — all rendered into the same panel body -----
+// No more browsing everyone's sheets here: the panel's home is always YOUR OWN list.
+// Someone else's sheet only opens by clicking their name in ИГРОКИ, and "Go back" returns here.
+function sheetsRosterBarHtml(){
+  const isHost=isCurrentUserHost();
+  const npcIds=Object.keys(sheetsCache).filter(function(id){
+    const s=sheetsCache[id];
+    return s && s.isNpc && (isHost || s.npcVisibility==='full');
+  });
+  if(!isHost && !npcIds.length) return ''; // nothing extra for a regular player when there's no visible NPC
+  const ownActive = sheetsPanelMode==='own' || (sheetsPanelMode==='edit' && !npcEditingId) || (sheetsPanelMode==='view' && sheetsViewingId===currentPlayerId);
+  let html='<div class="sheets-roster">';
+  html+='<button class="sheets-roster-tab'+(ownActive?' active':'')+'" onclick="sheetsShowOwn()">Мой лист</button>';
+  npcIds.forEach(function(id){
+    const npc=sheetsCache[id];
+    const active=(sheetsViewingId===id) || (npcEditingId===id && sheetsPanelMode==='edit');
+    const hiddenTag=(isHost && npc.npcVisibility!=='full') ? ' (скрыт)' : '';
+    const label='НПС: '+escapeHtml(npc.name||'???')+hiddenTag;
+    html+='<button class="sheets-roster-tab'+(active?' active':'')+'" onclick="'+(isHost?('gmEditNpc(\''+id+'\')'):('sheetsShowView(\''+id+'\')'))+'">'+label+'</button>';
+  });
+  if(isHost){
+    html+='<button class="sheets-roster-tab" onclick="gmCreateNpc()">[ + НПС ]</button>';
+  }
+  html+='</div>';
+  return html;
+}
+function renderSheetsPanel(){
+  const body=document.getElementById('sheets-panel-body');
+  if(!body) return;
+  const roster=sheetsRosterBarHtml();
+  if(sheetsPanelMode==='edit'){ body.innerHTML=roster+npcSheetFormHtml(); return; }
+  if(sheetsPanelMode==='import'){ body.innerHTML=roster+npcImportListHtml(); return; }
+  if(sheetsPanelMode==='view' && sheetsViewingId && sheetsViewingId!==currentPlayerId && sheetsCache[sheetsViewingId]){
+    body.innerHTML=roster+npcSheetViewHtml(sheetsCache[sheetsViewingId], sheetsViewingId); return;
+  }
+  // home: your own, locked-to-you list (plus any NPCs via the roster bar above)
+  sheetsPanelMode='own'; sheetsViewingId=null; npcEditingId=null;
+  const mine=sheetsCache[currentPlayerId];
+  if(!mine){
+    body.innerHTML = roster+
+      '<div class="sheets-empty-box"><div class="sheets-empty-text">У вас ещё нет своего листа персонажа.</div></div>'+
+      '<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">'+
+        '<button class="btn-outline-sm px-font" style="flex:1;min-width:140px;" onclick="sheetsShowCreateOrEdit()">[ СОЗДАТЬ / ОПУБЛИКОВАТЬ ЛИСТ ]</button>'+
+        '<button class="btn-outline-sm px-font" style="flex:1;min-width:140px;" onclick="sheetsShowImport()">[ ЗАГРУЗИТЬ ЛИСТ ИЗ JSON ]</button>'+
+      '</div>';
+  } else {
+    body.innerHTML = roster+ npcSheetViewHtml(mine, currentPlayerId)+
+      '<button class="btn-outline-sm px-font" style="margin-top:10px;width:100%;" onclick="sheetsShowImport()">[ ЗАГРУЗИТЬ ДРУГОЙ ЛИСТ ИЗ JSON ]</button>';
+  }
+}
+function sheetsShowOwn(){ sheetsPanelMode='own'; sheetsViewingId=null; npcEditingId=null; renderSheetsPanel(); }
+function sheetsShowView(id){
+  if(!id || id===currentPlayerId){ sheetsShowOwn(); return; }
+  sheetsPanelMode='view'; sheetsViewingId=id; npcEditingId=null; renderSheetsPanel();
+}
+
+// ---------- GM-only: create / edit / delete / show-or-hide an NPC sheet ----------
+function gmCreateNpc(){
+  if(!isCurrentUserHost() || !sheetsRef) return;
+  const id='npc_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const draft=blankNpcDraft();
+  draft.name='Новый НПС'; // renamed via the ИМЯ field already in the edit form, same as any other sheet
+  draft.isNpc=true;
+  draft.npcVisibility='restricted'; // hidden from players until the GM opens it up
+  draft.ownerId=currentPlayerId;
+  draft.ownerName=currentPlayerName();
+  draft.updatedAt=Date.now();
+  sheetsRef.child(id).set(draft).then(function(){
+    gmEditNpc(id);
+  });
+}
+function gmEditNpc(id){
+  if(!isCurrentUserHost()) return;
+  const existing=sheetsCache[id];
+  if(!existing) return;
+  npcDraft=npcNormalizeDraft(JSON.parse(JSON.stringify(existing)));
+  npcEditingId=id;
+  sheetsPanelMode='edit';
+  renderSheetsPanel();
+}
+function gmDeleteNpc(id){
+  if(!isCurrentUserHost() || !sheetsRef) return;
+  const npc=sheetsCache[id];
+  if(!confirm('Удалить лист НПС «'+((npc&&npc.name)||'без имени')+'» безвозвратно?')) return;
+  sheetsRef.child(id).remove().then(function(){
+    showToast('НПС удалён.');
+    npcEditingId=null;
+    sheetsShowOwn();
+  });
+}
+function gmToggleNpcVisibility(id){
+  if(!isCurrentUserHost() || !sheetsRef) return;
+  const npc=sheetsCache[id];
+  if(!npc) return;
+  const next = npc.npcVisibility==='full' ? 'restricted' : 'full';
+  sheetsRef.child(id).child('npcVisibility').set(next);
+}
+function sheetsShowImport(){ sheetsPanelMode='import'; renderSheetsPanel(); }
+function npcImportListHtml(){
+  const files=getStoredFiles();
+  let html='<div class="sheets-form-topbar"><a class="sheets-back-link" onclick="sheetsShowOwn()">‹ НАЗАД К СВОЕМУ ЛИСТУ</a></div>';
+  if(!files.length){
+    html+='<div class="sheets-empty-box"><div class="sheets-empty-text">Нет загруженных JSON-файлов. Загрузите их через ■ ФАЙЛЫ в главном меню (до входа в комнату), затем вернитесь сюда.</div></div>';
+    return html;
+  }
+  html+='<div class="menu-desc" style="margin-bottom:10px;">Выберите файл — он превратится в лист персонажа:</div>';
+  html+=files.slice().reverse().map(f=>
+    '<div class="file-row"><div class="file-name" title="'+escapeHtml(f.name)+'">'+escapeHtml(f.name)+'</div>'+
+    '<div class="file-actions"><button onclick="importNpcFromFile(\''+f.id+'\')">ЗАГРУЗИТЬ</button></div></div>'
+  ).join('');
+  return html;
+}
+function jsonToNpcDraft(obj){
+  const d=blankNpcDraft(); // already seeded with the 'classic' preset's shape as a sane base
+  if(!obj || typeof obj!=='object') return d;
+  const get=(...keys)=>{ for(const k of keys){ if(obj[k]!=null && obj[k]!=='') return obj[k]; } return undefined; };
+  const name=get('name','Name','имя','Имя','title','Title');
+  if(name!=null) d.name=String(name);
+  const avatar=get('avatar','Avatar','image','Image');
+  if(typeof avatar==='string') d.avatar=avatar;
+  const banner=get('banner','Banner');
+  if(typeof banner==='string') d.banner=banner;
+
+  const presetId=get('sheetPresetId','presetId','preset');
+  if(presetId && NPC_SHEET_PRESETS.some(p=>p.id===presetId)){
+    npcApplyPresetToDraft(d, presetId); // regenerate that preset's template shape first
+  }
+  const classStatus=get('classStatus','class_status');
+  if(classStatus!=null) d.classStatus=String(classStatus);
+  const skillPoints=get('skillPoints');
+  if(typeof skillPoints==='number' || skillPoints===null) d.skillPoints=skillPoints;
+
+  const stats=get('stats','characteristics','Характеристики','Stats');
+  if(Array.isArray(stats)){
+    const mapped=stats.map(s=>({name:String((s&&(s.name||s.Name))||'?'),value:Number(s&&(s.value!=null?s.value:s.val))||0}));
+    if(mapped.length) d.stats=mapped;
+  } else if(stats && typeof stats==='object'){
+    const mapped=Object.keys(stats).map(k=>({name:k,value:Number(stats[k])||0}));
+    if(mapped.length) d.stats=mapped;
+  }
+  const counters=get('counters','Counters');
+  if(Array.isArray(counters)){
+    const mapped=counters.map(c=>({name:String((c&&(c.name||c.Name))||'?'),current:Number(c&&c.current)||0,max:Number(c&&c.max)||0}));
+    if(mapped.length) d.counters=mapped;
+  }
+  const textFields=get('textFields','text_fields','TextFields');
+  if(Array.isArray(textFields)){
+    const mapped=textFields.map(f=>({name:String((f&&(f.name||f.Name))||'?'),value:String((f&&f.value)||'')}));
+    if(mapped.length) d.textFields=mapped;
+  } else {
+    // legacy export shape (lv1/lv2/lv3/desc) — carry it over as named text fields instead
+    const lv1=get('lv1','level1','Level1','уровень1','lvl1');
+    const lv2=get('lv2','level2','Level2','уровень2','lvl2');
+    const lv3=get('lv3','level3','Level3','уровень3','lvl3');
+    const desc=get('desc','description','Description','Описание','описание');
+    const legacy=npcLegacyTextFields({lv1,lv2,lv3,desc});
+    if(legacy.length) d.textFields=legacy;
+  }
+  const spells=get('spells');
+  if(Array.isArray(spells)) d.spells=spells;
+  return d;
+}
+function importNpcFromFile(id){
+  const f=getStoredFiles().find(x=>x.id===id);
+  if(!f) return;
+  try{
+    const obj=JSON.parse(f.content);
+    npcDraft=jsonToNpcDraft(obj);
+    npcEditingId=null;
+    sheetsPanelMode='edit';
+    renderSheetsPanel();
+    showToast('Загружено из '+f.name+' — проверьте и сохраните лист.');
+  }catch(e){
+    showToast('Не удалось прочитать этот JSON-файл.');
+  }
+}
+function sheetsShowCreateOrEdit(){
+  const existing=sheetsCache[currentPlayerId];
+  npcDraft = existing ? npcNormalizeDraft(JSON.parse(JSON.stringify(existing))) : blankNpcDraft();
+  npcEditingId=null;
+  sheetsPanelMode='edit';
+  renderSheetsPanel();
+}
+
+function npcSheetFormHtml(){
+  const d=npcDraft;
+  const avatarInner = d.avatar
+    ? '<img src="'+d.avatar+'" alt="avatar">'
+    : '<span class="npc-avatar-placeholder px-font">PUBLISH FILE</span>';
+  const bannerStyle = d.banner ? ' style="background-image:url(\''+d.banner+'\')"' : '';
+  const presetObj=NPC_SHEET_PRESETS.find(p=>p.id===d.sheetPresetId);
+  const spent=npcSpentPointsFromStats(d.stats);
+  const calcHp=npcComputeMaxHpBySpentPoints(spent, d.sheetPresetId, 10);
+  const allSpent=npcSpentPointsAll(d.stats);
+  return ''+
+  '<div class="sheets-form-topbar"><a class="sheets-back-link" onclick="sheetsShowOwn()">‹ НАЗАД</a></div>'+
+  '<div class="npc-form-grid">'+
+    '<div>'+
+      '<div class="npc-portrait-wrap"'+bannerStyle+' onclick="document.getElementById(\'npc-banner-input\').click()">'+
+        '<div class="npc-avatar-box" onclick="event.stopPropagation();document.getElementById(\'npc-avatar-input\').click()">'+avatarInner+'</div>'+
+      '</div>'+
+      '<div class="npc-portrait-hint px-font">Рамка — аватар (нажмите). Фон за рамкой — баннер, можно GIF или картинку.</div>'+
+      '<input type="file" id="npc-avatar-input" accept="image/*" class="hidden" onchange="handleNpcImage(this.files,\'avatar\')">'+
+      '<input type="file" id="npc-banner-input" accept="image/*" class="hidden" onchange="handleNpcImage(this.files,\'banner\')">'+
+    '</div>'+
+    '<div>'+
+      '<label class="px-font">ИМЯ</label>'+
+      '<input type="text" id="npc-f-name" value="'+escapeHtml(d.name)+'" placeholder="Имя персонажа" oninput="npcDraft.name=this.value">'+
+      '<label class="px-font">ПРЕСЕТ ЛИСТА</label>'+
+      '<select id="npc-f-preset" onchange="onNpcPresetChange(this.value)">'+
+        NPC_SHEET_PRESETS.map(p=>'<option value="'+p.id+'"'+(p.id===d.sheetPresetId?' selected':'')+'>'+escapeHtml(p.label)+'</option>').join('')+
+      '</select>'+
+    '</div>'+
+  '</div>'+
+  (presetObj ? '<div class="npc-preset-hint px-font">'+escapeHtml(presetObj.points)+' — '+escapeHtml(presetObj.notes)+'</div>' : '')+
+  npcSpellsHtml()+
+  npcTextFieldsHtml()+
+  npcCountersHtml()+
+  '<label class="px-font">ХАРАКТЕРИСТИКИ<span id="npc-points-remaining">'+(typeof d.skillPoints==='number' ? ' ('+(d.skillPoints-allSpent)+' ОЧК.)' : '')+'</span></label>'+
+  '<div class="npc-stats-grid" id="npc-stats-grid">'+npcStatsGridHtml()+'</div>'+
+  '<button type="button" class="btn-outline-sm px-font npc-add-stat-btn" onclick="addNpcStat()">[ + ДОБАВИТЬ ХАРАКТЕРИСТИКУ ]</button>'+
+  '<div class="npc-preset-hint px-font" id="npc-calc-hp" style="margin-top:10px;">Расчётное макс. ХП по формуле листика: '+calcHp+' (потрачено очков: '+spent+')</div>'+
+  '<button class="btn px-font" style="margin-top:16px" onclick="saveNpcSheet()">[ СОХРАНИТЬ ЛИСТ ]</button>'+
+  '<button type="button" class="btn-outline-sm px-font" style="margin-top:10px;width:100%;" onclick="downloadSheetObject(npcDraft)">[ СКАЧАТЬ КАК JSON ]</button>'+
+  (npcEditingId
+    ? ( // GM editing an NPC: visibility toggle + delete-NPC, instead of the own-sheet delete button
+      '<button type="button" class="btn-outline-sm px-font" style="margin-top:10px;width:100%;" onclick="gmToggleNpcVisibility(\''+npcEditingId+'\')">'+
+        (npcDraft.npcVisibility==='full' ? '[ СКРЫТЬ НПС ОТ ИГРОКОВ ]' : '[ ПОКАЗАТЬ НПС ИГРОКАМ ]')+
+      '</button>'+
+      '<button type="button" class="btn-outline-sm px-font" style="margin-top:10px;width:100%;color:#ff3b6e;border-color:#ff3b6e;" onclick="gmDeleteNpc(\''+npcEditingId+'\')">[ УДАЛИТЬ НПС ]</button>'
+      )
+    : (sheetsCache[currentPlayerId] ? '<button type="button" class="btn-outline-sm px-font" style="margin-top:10px;width:100%;" onclick="deleteMySheet()">[ УДАЛИТЬ ЛИСТ ]</button>' : '')
+  )+
+  '<div class="msg" id="npc-form-msg"></div>';
+}
+
+function onNpcPresetChange(newId){
+  if(newId===npcDraft.sheetPresetId) return;
+  npcApplyPresetToDraft(npcDraft, newId);
+  renderSheetsPanel();
+}
+
+function npcTextFieldsHtml(){
+  return (npcDraft.textFields||[]).map((f,i)=>
+    '<div class="npc-level-box">'+
+      '<label class="px-font">'+escapeHtml((f.name||'').toUpperCase())+'</label>'+
+      '<textarea oninput="npcDraft.textFields['+i+'].value=this.value" placeholder="'+escapeHtml(f.name||'')+'">'+escapeHtml(f.value||'')+'</textarea>'+
+    '</div>'
+  ).join('');
+}
+
+function npcCountersHtml(){
+  if(!npcDraft.counters || !npcDraft.counters.length) return '';
+  return '<label class="px-font">СЧЁТЧИКИ</label><div class="npc-counters-grid" id="npc-counters-grid">'+
+    npcDraft.counters.map((c,i)=>
+      '<div class="npc-counter-box">'+
+        '<div class="npc-counter-name px-font">'+escapeHtml(c.name)+'</div>'+
+        '<div class="npc-counter-value px-font"><span id="npc-counter-cur-'+i+'">'+c.current+'</span> / '+
+          '<input type="number" class="npc-counter-max-input px-font" value="'+c.max+'" oninput="npcDraft.counters['+i+'].max=Number(this.value)||0;"></div>'+
+        '<div class="npc-stat-btns">'+
+          '<button type="button" onclick="adjustNpcCounter('+i+',1)">+</button>'+
+          '<button type="button" onclick="adjustNpcCounter('+i+',-1)">−</button>'+
+        '</div>'+
+      '</div>'
+    ).join('')+
+  '</div>';
+}
+function adjustNpcCounter(i,delta){
+  const c=npcDraft.counters[i]; if(!c) return;
+  const max=Number(c.max)||0;
+  const ceiling=max>0?max:999999;
+  c.current=Math.max(0, Math.min(ceiling, (Number(c.current)||0)+delta));
+  const el=document.getElementById('npc-counter-cur-'+i);
+  if(el) el.textContent=c.current;
+}
+
+function npcSpellsHtml(){
+  if(!npcDraft.spells) return '';
+  return '<label class="px-font">ЗАКЛИНАНИЯ (7 УРОВНЕЙ, ОТКРЫВАЮТСЯ ТОЛЬКО 4)</label>'+
+    '<div id="npc-spells-list">'+
+    npcDraft.spells.map((sp,i)=>
+      '<div class="npc-spell-box">'+
+        '<div class="npc-spell-head px-font"><span>УРОВЕНЬ '+sp.level+'</span>'+
+        '<label class="npc-spell-toggle"><input type="checkbox" '+(sp.unlocked?'checked':'')+' onchange="npcDraft.spells['+i+'].unlocked=this.checked;"> открыт</label></div>'+
+        '<textarea oninput="npcDraft.spells['+i+'].text=this.value" placeholder="Текст заклинания уровня '+sp.level+'">'+escapeHtml(sp.text||'')+'</textarea>'+
+      '</div>'
+    ).join('')+
+    '</div>'+
+    '<div class="msg'+(npcDraft.spellsChoiceConfirmed?'':' err')+'" style="margin:6px 0 14px;">'+
+      (npcDraft.spellsChoiceConfirmed?'✓ выбор 4 уровней подтверждён':'⚠ выбор уровней ещё не подтверждён')+
+    '</div>'+
+    '<button type="button" class="btn-outline-sm px-font" style="width:100%;margin-bottom:14px;" onclick="npcDraft.spellsChoiceConfirmed=!npcDraft.spellsChoiceConfirmed;renderSheetsPanel();">'+
+      (npcDraft.spellsChoiceConfirmed?'[ ОТМЕНИТЬ ПОДТВЕРЖДЕНИЕ ]':'[ ПОДТВЕРДИТЬ ВЫБОР 4 УРОВНЕЙ ]')+
+    '</button>';
+}
+
+function npcStatsGridHtml(){
+  const isResearcher = npcDraft.sheetPresetId==='researcher';
+  return npcDraft.stats.map((s,i)=>{
+    const icon=NPC_STAT_ICONS[s.name]||'';
+    const isPicked = s.value==='∞';
+    const controls = isResearcher
+      ? '<button type="button" class="npc-stat-infbtn'+(isPicked?' active':'')+'" onclick="npcPickInfiniteStat('+i+')">'+(isPicked?'[ ВЫБРАНО: +∞ ]':'[ ВЫБРАТЬ +∞ ]')+'</button>'
+      : '<div class="npc-stat-btns">'+
+          '<button type="button" onclick="adjustNpcStat('+i+',1)">+</button>'+
+          '<button type="button" onclick="adjustNpcStat('+i+',-1)">−</button>'+
+        '</div>';
+    return '<div class="npc-stat-box'+(isPicked?' npc-stat-box-picked':'')+'">'+
+      (icon?'<div class="npc-stat-icon-box">'+icon+'</div>':'')+
+      '<input class="npc-stat-name px-font" value="'+escapeHtml(s.name)+'" oninput="npcDraft.stats['+i+'].name=this.value">'+
+      '<div class="npc-stat-value px-font" id="npc-stat-val-'+i+'">'+s.value+'</div>'+
+      controls+
+      (npcDraft.stats.length>1 ? '<div class="npc-stat-remove" onclick="removeNpcStat('+i+')">удалить</div>' : '')+
+    '</div>';
+  }).join('');
+}
+function npcPickInfiniteStat(i){
+  if(!npcDraft || npcDraft.sheetPresetId!=='researcher') return;
+  npcDraft.stats.forEach((s,idx)=>{ s.value = (idx===i) ? '∞' : '-∞'; });
+  document.getElementById('npc-stats-grid').innerHTML=npcStatsGridHtml();
+  npcRefreshCalcHp();
+}
+function npcRemainingPoints(){
+  if(!npcDraft || typeof npcDraft.skillPoints!=='number') return null; // this preset has no point budget
+  return npcDraft.skillPoints - npcSpentPointsAll(npcDraft.stats);
+}
+function npcRefreshCalcHp(){
+  if(!npcDraft) return;
+  const el=document.getElementById('npc-calc-hp');
+  if(el){
+    const spent=npcSpentPointsFromStats(npcDraft.stats);
+    const hp=npcComputeMaxHpBySpentPoints(spent, npcDraft.sheetPresetId, 10);
+    el.textContent='Расчётное макс. ХП по формуле листика: '+hp+' (потрачено очков: '+spent+')';
+  }
+  const pointsEl=document.getElementById('npc-points-remaining');
+  if(pointsEl){
+    const remaining=npcRemainingPoints();
+    pointsEl.textContent = (remaining===null) ? '' : (' ('+remaining+' ОЧК.)');
+  }
+}
+function adjustNpcStat(i,delta){
+  // signed values are allowed now (some listiki, like ЛИСТ СТАРОГО ДРУГА, rely on -1/0/1)
+  const s=npcDraft.stats[i]; if(!s) return;
+  // every characteristic — HP included — draws from the same shared pool. Raising
+  // any of them costs 1 point; block it once the pool is empty. Lowering always refunds.
+  if(delta>0){
+    const remaining=npcRemainingPoints();
+    if(remaining!==null && remaining<=0) return;
+  }
+  s.value=(Number(s.value)||0)+delta;
+  const el=document.getElementById('npc-stat-val-'+i);
+  if(el) el.textContent=s.value;
+  npcRefreshCalcHp();
+}
+function addNpcStat(){
+  npcDraft.stats.push({name:'Новая',value:0});
+  document.getElementById('npc-stats-grid').innerHTML=npcStatsGridHtml();
+  npcRefreshCalcHp();
+}
+function removeNpcStat(i){
+  npcDraft.stats.splice(i,1);
+  document.getElementById('npc-stats-grid').innerHTML=npcStatsGridHtml();
+  npcRefreshCalcHp();
+}
+function handleNpcImage(fileList,kind){
+  const file=fileList && fileList[0]; if(!file) return;
+  if(!/^image\//.test(file.type)) return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    npcDraft[kind]=reader.result;
+    renderSheetsPanel();
+  };
+  reader.readAsDataURL(file);
+}
+function saveNpcSheet(){
+  const msg=document.getElementById('npc-form-msg');
+  if(!npcDraft.name.trim()){
+    if(msg){ msg.textContent='Введите имя персонажа.'; msg.className='msg err'; }
+    return;
+  }
+  if(!sheetsRef){
+    if(msg){ msg.textContent='Нет связи с сервером комнаты.'; msg.className='msg err'; }
+    return;
+  }
+  finalizeNpcSheetSave();
+}
+function finalizeNpcSheetSave(){
+  const msg=document.getElementById('npc-form-msg');
+  const targetId=npcEditingId||currentPlayerId;
+  npcDraft.ownerId=currentPlayerId;
+  npcDraft.ownerName=currentPlayerName();
+  npcDraft.updatedAt=Date.now();
+  const savedName=npcDraft.name;
+  sheetsRef.child(targetId).set(npcDraft).then(()=>{
+    showToast('Лист сохранён: '+savedName);
+    if(npcEditingId){ renderSheetsPanel(); } // stay on the NPC's edit form so the GM can keep tweaking it
+    else { sheetsShowView(currentPlayerId); }
+  }).catch(()=>{
+    if(msg){ msg.textContent='Ошибка сохранения листа.'; msg.className='msg err'; }
+  });
+}
+function deleteMySheet(){
+  if(!sheetsRef) return;
+  sheetsRef.child(currentPlayerId).remove().then(()=>{
+    showToast('Лист удалён.');
+    sheetsShowOwn();
+  });
+}
+
+function npcSheetViewHtml(s, ownerId){
+  const bannerStyle = s.banner ? ' style="background-image:url(\''+s.banner+'\')"' : '';
+  const isMine = ownerId===currentPlayerId;
+  const textFields=npcViewTextFields(s);
+  const counters=npcViewCounters(s);
+  const spent=npcSpentPointsFromStats(s.stats);
+  const calcHp=npcComputeMaxHpBySpentPoints(spent, s.sheetPresetId, 10);
+  return ''+
+  (isMine ? '' : '<div class="sheets-form-topbar"><a class="sheets-back-link" onclick="sheetsShowOwn()">‹ GO BACK (К СВОЕМУ ЛИСТУ)</a></div>')+
+  '<div class="npc-form-grid">'+
+    '<div class="npc-portrait-wrap"'+bannerStyle+'>'+
+      '<div class="npc-avatar-box">'+(s.avatar?'<img src="'+s.avatar+'">':'<span class="npc-avatar-placeholder px-font">NO IMG</span>')+'</div>'+
+    '</div>'+
+    '<div class="npc-view-fields">'+
+      '<label class="px-font">ИМЯ</label><div class="npc-view-value px-font">'+escapeHtml(s.name||'—')+'</div>'+
+      '<div class="npc-sheet-sub">Автор: '+escapeHtml(s.ownerName||'—')+'</div>'+
+    '</div>'+
+  '</div>'+
+  (s.classStatus ? '<div class="npc-preset-hint px-font" style="margin-bottom:14px;">ЛИСТ: '+escapeHtml(s.classStatus)+(typeof s.skillPoints==='number'?' · '+s.skillPoints+' очк.':'')+'</div>' : '')+
+  (Array.isArray(s.spells) && s.spells.length ?
+    '<div class="npc-view-level"><b>Заклинания'+(s.spellsChoiceConfirmed?' (выбор подтверждён)':' (выбор не подтверждён)')+'</b><br>'+
+      (s.spells.filter(sp=>sp.unlocked && sp.text).map(sp=>'<b>Уровень '+sp.level+':</b> '+escapeHtml(sp.text)).join('<br>')||'—')+
+    '</div>' : '')+
+  textFields.map(f=> f.value ? '<div class="npc-view-level"><b>'+escapeHtml(f.name)+'</b><br>'+escapeHtml(f.value)+'</div>' : '').join('')+
+  (counters.length ? '<div class="npc-view-stats" style="margin-bottom:8px;">'+counters.map(c=>'<div class="npc-view-stat">'+escapeHtml(c.name)+'<b>'+c.current+'/'+c.max+'</b></div>').join('')+'</div>' : '')+
+  '<div class="npc-view-stats">'+(s.stats||[]).map(st=>'<div class="npc-view-stat">'+escapeHtml(st.name)+'<b>'+st.value+'</b></div>').join('')+'</div>'+
+  '<div class="npc-preset-hint px-font" style="margin-top:10px;">Расчётное макс. ХП по формуле листика: '+calcHp+' (потрачено очков: '+spent+')</div>'+
+  '<button type="button" class="btn-outline-sm px-font" style="margin-top:20px;width:100%;" onclick="downloadNpcSheetById(\''+ownerId+'\')">[ СКАЧАТЬ КАК JSON ]</button>'+
+  (isMine ? '<button class="btn btn-outline px-font" style="margin-top:10px;width:100%;" onclick="sheetsShowCreateOrEdit()">[ РЕДАКТИРОВАТЬ ]</button>' : '');
+}
+</script>
+</body>
+</html>
